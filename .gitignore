@@ -1,0 +1,8 @@
+*.olean
+*.ilean
+*.aux
+*.log
+*.out
+*.toc
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,30 @@
+name: Verify Lean 4 & Zero-Float Strassen Spectral Profile Certificates
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile Lean 4.36.0 & Audit 20 Theorems
+        run: |
+          cd lean
+          lean -DwarningAsError=true -o StrassenSpectralV2.olean StrassenSpectralV2.lean
+          LEAN_PATH=. lean -DwarningAsError=true AuditAxioms.lean
+      - name: Run AST-Audited Zero-Float Verifier & 6/6 Red-Team Tests
+        run: |
+          python3 scripts/verify_strassen_v2.py
+          python3 tests/test_redteam.py

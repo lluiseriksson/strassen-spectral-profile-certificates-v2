@@ -1,0 +1,465 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{array}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Universal Ordered-Ring Spectral Profile Bounds, Parametric Determinant Filtrations, and Exact Degeneration Bijections in Lean 4},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\FF}{\mathbb{F}}
+
+\title{\textbf{Universal Ordered-Ring Spectral Profile Bounds,\\
+Parametric Determinant Filtrations,\\
+and Exact Degeneration Bijections in Lean 4}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 5, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, zero-Mathlib Lean~4.36.0 formalization of twenty universal theorems governing three algebraic-combinatorial structures arising in Strassen spectral-profile analyses of polynomial-multiplication tensors $C(a,b)$: (1)~universal diagonal growth and supercritical refutation of abstract spectral profiles valued in \emph{any} nontrivial ordered commutative ring or field $R$ (including $\RR$, $\QQ$, and $\ZZ$), proving $a^4 \le P(a,a)^3$ for every $a \ge 1$ and constructing an explicit contradiction dimension $a = 2^{3q}$ for every rational exponent $t = p/q > 3/4$; (2)~universal parametric determinant filtrations $0 \to D \cdot V_{e-1} \to V_e \otimes W_1 \to V_{e+1} \to 0$ over \emph{any} commutative ring $R$ and all $a \ge 1, b \ge 2, 0 \le r < a$, certifying closed-form unimodular conjugation into exact blocks $C(a,b+1)$, $C(a,b-1)$, zero upper-right block, and exactly $a-1$ cross-block entries; and (3)~universal list-level bijections for cyclic Fourier degenerations (tightening the maximum surviving weight bound by a sharp factor of four from $(M-1)^2$ to $\lfloor(M-1)/2\rfloor^2$) and three-sector degenerations of $C(a,3h+a-1)$ ($3ah$ weight-$0$ survivors, $a(a-1)$ weight-$+1$ drops, and $0$ negative weights). Two formal non-vacuity witnesses---including a rational profile $P_{1/3}(a,b) = a+b-1+\tfrac{1}{3}(a-1)(b-1)$ achieving exact zero-slack shifted tripling---confirm that the axiomatic system is consistent and sharp, and a zero-axiom kernel theorem certifies exact minimal contradiction thresholds $a^*(t)$ across five benchmark exponents. Every theorem compiles under \texttt{-DwarningAsError=true} with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero Mathlib imports, accompanied by an AST-audited pure-integer verifier ($4{,}534$ AST nodes, $0$ violations) and a six-suite adversarial red-team harness. We explicitly delineate epistemic boundaries: this work certifies only the abstract spectral-profile inequalities, finite-dimensional filtrations, and combinatorial degenerations, and makes no claim regarding the matrix multiplication exponent $\omega$ or Strassen's asymptotic spectrum $\Delta(\mathrm{Ten})$.
+\end{abstract}
+
+\noindent\textbf{Revision Note (v2).} This version completely replaces v1 with universal machine-checked proofs in Lean~4.36.0 addressing every methodological limitation identified during v1 review: (i)~generalizing spectral profiles from positive rationals to arbitrary nontrivial ordered commutative rings $R$ (directly covering $\RR$-valued spectral points via division-free cleared recurrences); (ii)~correcting the $b \ge 2$ concavity domain to eliminate natural-number subtraction truncation at $a=b=1$ and providing formal non-vacuity witnesses over $\ZZ$ and $\QQ$; (iii)~replacing finite matrix and enumeration scripts with universal parametric Lean proofs over all $(a,b,r)$, all $M \ge 1$, and all $(a,h) \ge (1,1)$; (iv)~proving universal refutation for all rational $t = p/q > 3/4$ plus exact minimality of benchmark thresholds $a^*(t)$; (v)~making all mathematical definitions completely self-contained; and (vi)~publishing all Lean sources, pure-integer verifiers, and CI under an MIT license at \url{https://github.com/lluiseriksson/strassen-spectral-profile-certificates-v2} (release \texttt{v1.0.0}).
+
+\section{Introduction}
+\label{sec:intro}
+
+In algebraic complexity theory, the asymptotic study of bilinear tensors---notably polynomial multiplication $C(a,b)$ and matrix multiplication $\langle n,n,n\rangle$---frequently relies on combining three distinct layers of argument~\cite{Strassen1988,Blaser2013,WigdersonZuiddam2023}:
+\begin{enumerate}
+  \item \emph{Discrete functional inequalities} on a two-parameter real-valued profile $P(a,b) \in \RR_{\ge 0}$ (typically arising as the evaluation of an asymptotic spectral point $\Phi \in \Delta(\mathrm{Ten})$ on the family $C(a,b)$), combining symmetry, base normalization, discrete concavity in the second coordinate, and a shifted tripling bound;
+  \item \emph{Exact multilinear algebra} on polynomial-multiplication slices conjugated by unimodular basis changes arising from short exact sequences of homogeneous polynomial spaces; and
+  \item \emph{Explicit toric/monomial degenerations} governed by integer weight functions that isolate weight-$0$ survivors while pushing residual monomials to strictly positive weights.
+\end{enumerate}
+
+When such arguments are presented informally or checked only on small numerical grids, subtle defects can hide in plain sight: discrete concavity hypotheses can interact poorly with boundary indices, rational-only formalizations can leave an unbridged gap to real-valued spectral points, finite matrix checks cannot establish universal block structure for all $(a,b)$, and loose degeneration degree bounds can obscure exact sparsity structure.
+
+\paragraph{Main Contributions.}
+We construct a completely self-contained Lean~4.36.0 formalization (\texttt{lean/StrassenSpectralV2.lean}, zero external imports, zero Mathlib) comprising twenty theorems grouped into four pillars, paired with an independent \texttt{AuditAxioms.lean} checker and an AST-audited pure-integer Python verifier (\texttt{scripts/verify\_strassen\_v2.py}, $4{,}534$ AST nodes, $0$ floating-point operations or true-division operators):
+\begin{itemize}
+  \item \textbf{Pillar 1 (Theorems 1--8, Section~\ref{sec:pillar1}):} Universal growth theory over \emph{any} nontrivial ordered commutative ring $R$ (covering $\RR$, $\QQ$, and $\ZZ$ verbatim). Using division-free cleared recurrences, we prove $a^4 \le P(a,a)^3$ for every $a \ge 1$ (Theorem~\ref{thm:main_lemma51}) and show constructively that for \emph{every} rational $t = p/q > 3/4$, no spectral profile over $R$ satisfies $P(a,a)^p \le (2a-1)^q$ for all $a \ge 1$, with explicit witness $a = 2^{3q}$ (Theorem~\ref{thm:universal_refutation}).
+  \item \textbf{Pillar 2 (Theorems 9--13, Section~\ref{sec:pillar2}):} Universal parametric determinant filtration over \emph{any} commutative ring $R$ and all $a \ge 1, b \ge 2, 0 \le r < a$. We prove exact two-sided invertibility of the closed-form unimodular basis change $B_e, B_e^{-1}$ (Theorem~\ref{thm:filtration_iso}) and exact block decomposition of every conjugated slice $M_r = B_{a+b-2}^{-1} \cdot \mathrm{Mul}_r \cdot B_{b-1}$ into $C(a,b+1)$, $C(a,b-1)$, zero upper-right block, and exactly $a-1$ cross-block entries (Theorems~\ref{thm:upper_right}--\ref{thm:cross_block}).
+  \item \textbf{Pillar 3 (Theorems 14--17, Section~\ref{sec:pillar3}):} Universal list-level bijections and sharp counts. For cyclic Fourier degenerations of $M$-tuples modulo $L=5M$, we prove exact no-wrap, non-negativity, exact $M^2$ weight-$0$ cardinality, and a \emph{sharp $4\times$ tighter maximum surviving weight} $\max(g-h)^2 = \lfloor(M-1)/2\rfloor^2$ with an explicit attainability witness for every $M \ge 1$ (Theorems~\ref{thm:prop31_nowrap}--\ref{thm:prop31_tight}). For three-sector degenerations of $C(a,3h+a-1)$, we construct an explicit two-sided bijection between $\mathrm{Fin}\,3 \times [a] \times [h]$ and weight-$0$ monomials and prove exact counts $3ah$, $a(a-1)$, and $0$ across the full $a(3h+a-1)$ grid for all $a,h \ge 1$ (Theorems~\ref{thm:lem42_bij}--\ref{thm:lem42_counts}).
+  \item \textbf{Pillar 4 (Theorems 18--20, Section~\ref{sec:pillar4}):} Two formal non-vacuity witnesses---$P_{\mathrm{prod}}(a,b)=ab$ over $\ZZ$ and $P_{1/3}(a,b)=a+b-1+\tfrac{1}{3}(a-1)(b-1)$ over a quotient field $\mathrm{QField}$ achieving exact zero-slack shifted tripling $P_{1/3}(2,3h+1)=3P_{1/3}(2,h)$---plus a \emph{zero-axiom} kernel proof of exact minimal refutation thresholds $a^*(t)$ and the rational chain $2 < 9/4 < 2.371177 < 5/2 < \log_2 7 < 3$.
+\end{itemize}
+
+\section{Self-Contained Mathematical Definitions}
+\label{sec:defs}
+
+To ensure the manuscript is completely self-contained and independent of external preprints, we state all algebraic structures explicitly.
+
+\begin{definition}[Polynomial Multiplication Tensor $C(a,b)$]
+For positive integers $a, b \ge 1$ and any commutative ring $R$, the bilinear polynomial-multiplication map $C(a,b) : R^a \times R^b \to R^{a+b-1}$ is given in the monomial basis by
+\[
+  C(a,b)(x, y)_k \;=\; \sum_{\substack{0 \le r < a,\, 0 \le j < b \\ r + j = k}} x_r \, y_j, \qquad 0 \le k \le a + b - 2.
+\]
+Equivalently, its $r$-th slice ($0 \le r < a$) is the linear map $\mathrm{PolyMul}_r^{a,b} : R^b \to R^{a+b-1}$ sending $y \in R^b$ to the shifted vector whose $k$-th entry is $y_{k-r}$ if $r \le k < r + b$ and $0$ otherwise.
+\end{definition}
+
+\begin{definition}[Binary Tensor $B_X(2)$ and the Determinant Filtration on $V_e \otimes W_1$]
+Let $W_1 = R \cdot s \oplus R \cdot w$ be a free rank-$2$ $R$-module, and for each integer $e \ge 0$ let $V_e = \bigoplus_{i=0}^{e} R \cdot u^{e-i} v^i \cong R^{e+1}$ be the module of binary homogeneous forms of degree $e$. The bilinear tensor $B_X(2)$ corresponds to the standard multiplication $V_0 \otimes W_1 \to W_1$ extended across the polynomial-multiplication tensor $C(a,b) \otimes B_X(2)$, whose $r$-th slice acts on $V_{b-1} \otimes W_1 \to V_{a+b-2} \otimes W_1$ by
+\[
+  \mathrm{Mul}_r\bigl(u^{b-1-j} v^j s\bigr) = u^{a+b-2-(r+j)} v^{r+j} s, \qquad
+  \mathrm{Mul}_r\bigl(u^{b-1-j} v^j w\bigr) = u^{a+b-2-(r+j)} v^{r+j} w.
+\]
+For every $e \ge 1$, the determinant element $D = u w - v s \in V_1 \otimes W_1$ defines a canonical short exact sequence of free $R$-modules (of ranks $e$, $2(e+1)$, and $e+2$, respectively):
+\begin{equation}
+\label{eq:ses}
+  0 \longrightarrow D \cdot V_{e-1} \xrightarrow{\;\iota\;} V_e \otimes W_1 \xrightarrow{\;\pi\;} V_{e+1} \longrightarrow 0,
+\end{equation}
+where $\pi(u^{e-i} v^i s) = u^{e+1-i} v^i$ and $\pi(u^{e-i} v^i w) = u^{e-i} v^{i+1}$. Splitting~\eqref{eq:ses} via the quotient lift $q_i = u^{e-i} v^i s$ ($0 \le i \le e$), $q_{e+1} = v^e w$, and the kernel basis $k_j = D \cdot u^{e-1-j} v^j = u^{e-j} v^j w - u^{e-1-j} v^{j+1} s$ ($0 \le j < e$) defines an explicit $R$-linear transformation $B_e : V_{e+1} \oplus V_{e-1} \to V_e \otimes W_1$.
+\end{definition}
+
+\begin{definition}[Ordered Commutative Ring and Abstract Spectral Profile]
+\label{def:profile}
+A \emph{nontrivial ordered commutative ring} $(R, 0, 1, +, -, \cdot, \le)$ is a commutative ring equipped with a reflexive, transitive relation $\le$ satisfying: (i)~$0 \le 1$ and $\neg(1 \le 0)$; (ii)~$x \le y \implies z + x \le z + y$; (iii)~$0 \le x \land 0 \le y \implies 0 \le xy$; and (iv)~positive natural-number cancellation: for all $k \ge 1$, $k \cdot x \le k \cdot y \implies x \le y$, where $k \cdot x$ denotes multiplication by the canonical ring image $\iota_\NN(k) \in R$. Note that $\ZZ$, $\QQ$, $\RR$, and every ordered field satisfy these axioms.
+
+An \emph{abstract spectral profile} over $R$ is a map $P : \NN \times \NN \to R$ satisfying, for all positive integers $a, b, h$:
+\begin{align}
+  \text{(Non-negativity)}\quad & 0 \le P(a, b) && (a \ge 1,\; b \ge 1), \label{ax:nonneg}\\
+  \text{(Symmetry)}\quad & P(a, b) = P(b, a) && (a \ge 1,\; b \ge 1), \label{ax:symm}\\
+  \text{(Base normalization)}\quad & P(1, b) = \iota_\NN(b) && (b \ge 1), \label{ax:base}\\
+  \text{(Discrete concavity)}\quad & P(a, b+1) + P(a, b-1) \le 2 P(a, b) && (a \ge 1,\; b \ge 2), \label{ax:concave}\\
+  \text{(Shifted tripling)}\quad & 3 P(a, h) \le P(a, 3h + a - 1) && (a \ge 1,\; h \ge 1). \label{ax:triple}
+\end{align}
+\end{definition}
+
+\begin{remark}[Elimination of the v1 Boundary Truncation Bug]
+In v1, the concavity axiom was quantified over $b \ge 1$ using Lean's saturating natural-number subtraction \texttt{b - 1}. At $b = 1$, this silently evaluated $P(a, 0)$, coupling the axioms to an undefined $0$-index. Requiring $b \ge 2$ in~\eqref{ax:concave} restricts concavity strictly to the positive lattice $\NN_{\ge 1}^2$, where every argument $b - 1, b, b + 1$ is positive. As proved in Pillar~1, the entire growth theory requires only $b \ge 2$.
+\end{remark}
+
+\section{Pillar 1: Universal Ordered-Ring Growth Theory (Theorems 1--8)}
+\label{sec:pillar1}
+
+Because an arbitrary ordered commutative ring $R$ need not contain multiplicative inverses (e.g.\ $R = \ZZ$), we formulate every intermediate slope inequality in exact \emph{cleared} (division-free) form. This simultaneously avoids any $\QQ \to \RR$ extension gap and ensures every theorem applies verbatim to $\RR$-valued spectral points.
+
+\begin{theorem}[Increments Antitone, Secant Upper Bound, and Tripling Slope Bound; Thms.~1--3]
+\label{thm:slopes}
+Let $P$ be any spectral profile over any nontrivial ordered commutative ring $R$. Fix $a \ge 1$.
+\begin{enumerate}
+  \item \emph{(Thm.~1, \texttt{thm01\_increments\_antitone}):} For all $1 \le j \le k$,
+  \[
+    P(a, k+1) - P(a, k) \;\le\; P(a, j+1) - P(a, j).
+  \]
+  \item \emph{(Thm.~2, \texttt{thm02\_secant\_upper\_bound}):} For all $1 \le b_0 \le b$,
+  \[
+    (b - b_0)\bigl(P(a, b) - P(a, b-1)\bigr) \;\le\; P(a, b) - P(a, b_0),
+  \]
+  and equivalently, for all $1 \le h \le B$,
+  \[
+    P(a, B) - P(a, h) \;\le\; (B - h)\bigl(P(a, h+1) - P(a, h)\bigr).
+  \]
+  \item \emph{(Thm.~3, \texttt{thm03\_tripling\_slope\_bound}):} Setting $B = 3h + a - 1$ and combining~\eqref{ax:triple} with the secant upper bound yields, for every $a, h \ge 1$,
+  \[
+    2 P(a, h) \;\le\; (2h + a - 1)\bigl(P(a, h+1) - P(a, h)\bigr),
+  \]
+  and hence $(2h + a + 1) P(a, h) \le (2h + a - 1) P(a, h+1)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline (formalized in Lean~4.36.0)]
+Theorem~1 follows by induction on $k - j$ using~\eqref{ax:concave} at $b = m + 1 \ge 2$. Theorem~2 sums Theorem~1 over the telescoping intervals $[b_0, b]$ and $[h, B]$ by induction on the interval length. For Theorem~3, applying~\eqref{ax:triple} gives $2 P(a, h) \le P(a, 3h+a-1) - P(a, h)$; combining this with Theorem~2 at $B = 3h + a - 1$ (where $B - h = 2h + a - 1$) yields $2 P(a,h) \le (2h + a - 1)(P(a,h+1) - P(a,h))$, and adding $(2h+a-1)P(a,h)$ to both sides gives the multiplicative form without division.
+\end{proof}
+
+\begin{theorem}[Diagonal Recurrence, Pochhammer Envelope, and $a^4 \le P(a,a)^3$; Thms.~4--7]
+\label{thm:main_lemma51}
+Let $P$ be any spectral profile over any nontrivial ordered commutative ring $R$, and write $D(a) = P(a, a)$.
+\begin{enumerate}
+  \item \emph{(Thm.~4, \texttt{thm04\_diagonal\_step\_recurrence}):} For all $a \ge 2$, applying Theorem~3 first at $(a-1, a-1)$, using symmetry~\eqref{ax:symm} to pass from $P(a-1, a)$ to $P(a, a-1)$, and applying Theorem~3 again at $(a, a-1)$ yields the exact cleared diagonal step:
+  \begin{equation}
+  \label{eq:diag_step}
+    (3a - 1)(3a - 2)\, D(a - 1) \;\le\; (3a - 4)(3a - 3)\, D(a).
+  \end{equation}
+  \item \emph{(Thm.~5, \texttt{thm05\_exact\_lower\_envelope}):} Define the integer Pochhammer factors $N_{\mathrm{lb}}(1)=Q_{\mathrm{lb}}(1)=1$, $N_{\mathrm{lb}}(a+1)=(3a+1)N_{\mathrm{lb}}(a)$, and $Q_{\mathrm{lb}}(a+1)=3a\,Q_{\mathrm{lb}}(a)$. Then for every $a \ge 1$,
+  \[
+    (3a - 1) N_{\mathrm{lb}}(a) \;\le\; 2\, Q_{\mathrm{lb}}(a)\, D(a).
+  \]
+  Over $\QQ$ or $\RR$, this equals $D(a) \ge D_{\mathrm{lb}}(a) := \frac{3a-1}{2} \prod_{k=1}^{a-1} \frac{3k+1}{3k}$.
+  \item \emph{(Thm.~6, \texttt{thm06\_normalized\_cube\_growth}):} For every $a \ge 1$,
+  \[
+    (3a - 1)^3 \cdot a \;\le\; 8\, D(a)^3.
+  \]
+  \item \emph{(Thm.~7, \texttt{thm07\_main\_lemma51\_ordered\_ring}):} Since $2a \le 3a - 1$ for all $a \ge 1$, cancelling the positive factor $8$ via axiom~(iv) of Definition~\ref{def:profile} gives, for every $a \ge 1$,
+  \begin{equation}
+  \label{eq:main_a4}
+    \iota_\NN(a^4) \;\le\; P(a, a)^3.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Key inductive step for Theorem~6]
+At $a = 1$, $D(1) = P(1,1) = 1$ by~\eqref{ax:base}, and $2^3 \cdot 1 = 8 \cdot 1^3$. For $k \to k+1$, cubing~\eqref{eq:diag_step} at $a = k+1$ gives $((3k+2)(3k+1))^3 D(k)^3 \le ((3k-1)(3k))^3 D(k+1)^3$. Combining with the induction hypothesis $(3k-1)^3 k \le 8 D(k)^3$ reduces the step to the pure natural-number polynomial inequality
+\[
+  (3k)^3 (k + 1) \;=\; 27 k^4 + 27 k^3 \;\le\; 27 k^4 + 27 k^3 + 9 k^2 + k \;=\; (3k + 1)^3 k,
+\]
+after which cancelling the positive natural factor $((3k-1)(3k))^3 \ge 1$ completes the induction over \emph{any} nontrivial ordered commutative ring $R$.
+\end{proof}
+
+\begin{theorem}[Universal Supercritical Refutation for All $t = p/q > 3/4$; Thm.~8]
+\label{thm:universal_refutation}
+Let $R$ be any nontrivial ordered commutative ring and $P$ any spectral profile over $R$. For \emph{every} rational exponent $t = p/q > 3/4$ (i.e.\ $p, q \in \NN$, $q \ge 1$, $4p > 3q$), it is impossible that
+\[
+  \forall a \ge 1, \qquad P(a, a)^p \;\le\; \iota_\NN\bigl((2a - 1)^q\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+Set the explicit contradiction dimension $a := 2^{3q} \ge 1$. Raising~\eqref{eq:main_a4} to the $p$-th power and the interpolation upper bound to the $3$-rd power yields $\iota_\NN(a^{4p}) \le P(a,a)^{3p} \le \iota_\NN((2a-1)^{3q})$. Order-reflection of $\iota_\NN$ (proved from $0 \le 1$, $\neg(1 \le 0)$, and translation invariance) forces $a^{4p} \le (2a-1)^{3q}$ in $\NN$. However, because $2a - 1 < 2a$, $3q \ge 3$, and $3q + 1 \le 4p$, we obtain the strict contradiction
+\[
+  (2a - 1)^{3q} \;<\; (2a)^{3q} \;=\; 2^{3q} a^{3q} \;=\; a^{3q+1} \;\le\; a^{4p}. \qedhere
+\]
+\end{proof}
+
+\section{Pillar 2: Universal Parametric Determinant Filtration (Theorems 9--13)}
+\label{sec:pillar2}
+
+While v1 verified the matrix conjugation $B_{a+b-2}^{-1} \mathrm{Mul}_r B_{b-1}$ only on finite grids of $(a,b)$, Pillar~2 proves the complete block structure universally over \emph{every} commutative ring $R$ and \emph{every} $(a, b, r)$ with $a \ge 1, b \ge 2, 0 \le r < a$.
+
+\begin{theorem}[Closed-Form Unimodular Filtration Basis Isomorphism; Thm.~9]
+\label{thm:filtration_iso}
+For every commutative ring $R$ and every $e \ge 1$, define $B_e : (R^{e+2} \times R^e) \to (R^{e+1} \times R^{e+1})$ (\texttt{filtToStd}) and $B_e^{-1} : (R^{e+1} \times R^{e+1}) \to (R^{e+2} \times R^e)$ (\texttt{stdToFilt}) by
+\begin{align*}
+  B_e(q, k) &= \bigl(\, (q_0,\; q_1 - k_0,\; \dots,\; q_e - k_{e-1}),\; (k_0,\; \dots,\; k_{e-1},\; q_{e+1}) \,\bigr), \\
+  B_e^{-1}(s, w) &= \bigl(\, (s_0,\; s_1 + w_0,\; \dots,\; s_e + w_{e-1},\; w_e),\; (w_0,\; \dots,\; w_{e-1}) \,\bigr).
+\end{align*}
+Then $B_e^{-1}(B_e(q, k)) = (q, k)$ and $B_e(B_e^{-1}(s, w)) = (s, w)$ identically for all $(q, k)$ and $(s, w)$. In particular, $B_e$ is unimodular over $\ZZ$ and invertible over every commutative ring $R$.
+\end{theorem}
+
+\begin{theorem}[Exact Block Conjugation of $C(a,b) \otimes B_X(2)$; Thms.~10--13]
+\label{thm:upper_right}
+\label{thm:cross_block}
+Let $R$ be any commutative ring, and fix any $a \ge 1$, $b \ge 2$, and $0 \le r < a$. Define the conjugated $r$-th slice $M_r := B_{a+b-2}^{-1} \circ \mathrm{Mul}_r \circ B_{b-1}$ acting on $(q, k) \in R^{b+1} \times R^{b-1}$ with output $(M_r(q, k)_Q, M_r(q, k)_K) \in R^{a+b} \times R^{a+b-2}$. Then:
+\begin{enumerate}
+  \item \emph{(Thm.~10, \texttt{thm10\_lemma41\_upper\_right\_vanishes}):} For every kernel vector $k \in R^{b-1}$, $M_r(0, k)_Q = 0$ identically (the upper-right $(a+b) \times (b-1)$ block vanishes identically).
+  \item \emph{(Thm.~11, \texttt{thm11\_lemma41\_quotient\_block\_exact}):} For every $(q, k)$, the quotient output $M_r(q, k)_Q$ equals $\mathrm{PolyMul}_r^{a, b+1}(q)$ identically (the upper-left block is the exact tensor $C(a, b+1)$).
+  \item \emph{(Thm.~12, \texttt{thm12\_lemma41\_kernel\_block\_exact}):} For every $k \in R^{b-1}$, the kernel output $M_r(0, k)_K$ equals $\mathrm{PolyMul}_r^{a, b-1}(k)$ identically (the lower-right block is the exact tensor $C(a, b-1)$).
+  \item \emph{(Thm.~13, \texttt{thm13\_lemma41\_cross\_block\_exact\_count}):} For every quotient vector $q \in R^{b+1}$ and $0 \le j < a+b-2$,
+  \[
+    \bigl(M_r(q, 0)_K\bigr)_j \;=\; \begin{cases} q_b & \text{if } j = r + b - 1, \\ 0 & \text{otherwise.} \end{cases}
+  \]
+  Consequently, across all slices $0 \le r < a$, the lower-left cross block has \emph{exact} non-zero support $\{(r, r+b-1, b) : 0 \le r < a-1\}$, of exact cardinality $a - 1$ (zero when $a = 1$).
+\end{enumerate}
+\end{theorem}
+
+The pure-integer companion verifier independently constructs explicit dense integer matrices $B_e, B_e^{-1}$ for $1 \le e \le 25$ and explicitly multiplies $B_{a+b-2}^{-1} \mathrm{Mul}_r B_{b-1}$ across all $132$ pairs $(a,b) \in [1,12] \times [2,12]$ ($858$ slices total), confirming zero discrepancy against Theorems~9--13 (Table~\ref{tab:atlas}).
+
+\section{Pillar 3: Universal Degeneration Bijections and \texorpdfstring{$4\times$}{4x} Tightening (Theorems 14--17)}
+\label{sec:pillar3}
+
+\subsection{Cyclic Fourier Degeneration and Sharp \texorpdfstring{$4\times$}{4x} Degree Tightening (Thms.~14--15)}
+
+Consider the cyclic weight-matching condition on quadruples $(g, h, u, v) \in \{1, \dots, M\}^4$ with cyclic modulus $L = 5M$, phase congruence
+\[
+  u - v + 2(g - h) \equiv 0 \pmod{L},
+\]
+and degeneration weight $w(g, h) = (g - h)^2$.
+
+\begin{theorem}[Universal No-Wrap, Sharp $4\times$ Tightening, and $M^2$ Count; Thms.~14--15]
+\label{thm:prop31_nowrap}
+\label{thm:prop31_tight}
+For \emph{every} integer $M \ge 1$ and every $(g, h, u, v) \in \{1, \dots, M\}^4$:
+\begin{enumerate}
+  \item \emph{(Thm.~14, \texttt{thm14\_prop31\_fourier\_nowrap\_and\_weight}):} Because $|u - v + 2(g - h)| \le 3(M - 1) < 5M = L$, the modular congruence $u - v + 2(g - h) \equiv 0 \pmod{5M}$ holds if and only if the exact integer identity $u - v + 2(g - h) = 0$ holds (zero wrap-around). Moreover, $w(g,h) = (g-h)^2 \ge 0$, with $w(g,h) = 0$ and exact phase match if and only if $g = h$ and $u = v$.
+  \item \emph{(Thm.~15, \texttt{thm15\_prop31\_exact\_max\_degree\_and\_w0\_count}):} Every surviving quadruple satisfies
+  \begin{equation}
+  \label{eq:tight_4x}
+    (g - h)^2 \;\le\; \left\lfloor \frac{M - 1}{2} \right\rfloor^2,
+  \end{equation}
+  which is \emph{strictly four times tighter asymptotically} than the naive bound $(M-1)^2$. Furthermore,~\eqref{eq:tight_4x} is \emph{exact} for every $M \ge 1$: setting $k = \lfloor(M-1)/2\rfloor$, the witness $(g, h, u, v) = (1 + k, 1, 1, 1 + 2k) \in \{1, \dots, M\}^4$ satisfies $u - v + 2(g-h) = 0$ and attains $(g-h)^2 = k^2$. Finally, the exact list of weight-$0$ survivors over $\{1, \dots, M\}^4$ has cardinality exactly $M^2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Why the $4\times$ tightening holds]
+If $u - v + 2(g - h) = 0$ with $1 \le u, v \le M$, then $2|g - h| = |v - u| \le M - 1$, forcing $|g - h| \le \lfloor (M-1)/2 \rfloor$ and therefore $(g-h)^2 \le \lfloor (M-1)/2 \rfloor^2$. In particular, for $M = 2$ (where $(M-1)^2 = 1$), no positive-weight survivors exist at all ($\max w = 0$), and for $M = 12$ the exact maximum weight is $25$ versus $(M-1)^2 = 121$ (Table~\ref{tab:atlas}).
+\end{proof}
+
+\subsection{Three-Sector Degeneration of \texorpdfstring{$C(a, 3h+a-1)$}{C(a, 3h+a-1)} (Thms.~16--17)}
+
+For integers $a, h \ge 1$, let $B = 3h + a - 1$ and define the integer monomial weights on the grid $[a] \times [B] = \{0, \dots, a-1\} \times \{0, \dots, B-1\}$ by
+\[
+  w_Y(y) = \mathbf{1}_{[h,\, 2h+a-2]}(y), \qquad
+  w_Z(z) = -\mathbf{1}_{[h+a-1,\, 2h+a-2]}(z), \qquad
+  w_{\mathrm{tot}}(x, y) = w_Y(y) + w_Z(x + y).
+\]
+Define the explicit three-sector embedding $\Phi : \{0,1,2\} \times [a] \times [h] \to [a] \times [B]$ by
+\[
+  \Phi(0, u, r) = (u, r), \qquad
+  \Phi(1, u, r) = (a - 1 - u,\; h + u + r), \qquad
+  \Phi(2, u, r) = (u,\; 2h + a - 1 + r).
+\]
+
+\begin{theorem}[Universal Three-Sector Bijection and Exact Counts; Thms.~16--17]
+\label{thm:lem42_bij}
+\label{thm:lem42_counts}
+For \emph{every} pair of positive integers $a, h \ge 1$:
+\begin{enumerate}
+  \item \emph{(Thm.~16, \texttt{thm16\_lemma42\_three\_sector\_weights\_and\_bijection}):} Every monomial $(x, y) \in [a] \times [B]$ has $w_{\mathrm{tot}}(x, y) \in \{0, 1\}$ (in particular, never negative). Moreover, $\Phi$ and its explicit piecewise inverse $\Psi = \texttt{sectorUnmap}$ form a two-sided bijection between $\{0,1,2\} \times [a] \times [h]$ and $\{(x,y) \in [a] \times [B] : w_{\mathrm{tot}}(x,y) = 0\}$. Note that the sum index $x + y$ equals $u + r$ on sector~$0$, $(h + a - 1) + r$ (independent of $u$, with first-leg reversal $x = a - 1 - u$) on sector~$1$, and $(2h + a - 1) + (u + r)$ on sector~$2$.
+  \item \emph{(Thm.~17, \texttt{thm17\_lemma42\_exact\_sector\_and\_drop\_counts}):} Across the full grid of size $a(3h + a - 1)$, there are \emph{exactly} $3ah$ weight-$0$ survivors, \emph{exactly} $a(a-1)$ weight-$+1$ dropped monomials, and \emph{exactly} $0$ negative-weight monomials. On the diagonal $h = a$, the exact survival fraction is $3a/(4a - 1) \to 3/4$.
+\end{enumerate}
+\end{theorem}
+
+\section{Pillar 4: Non-Vacuity Witnesses and Exact Minimal Thresholds (Theorems 18--20)}
+\label{sec:pillar4}
+
+An axiomatic theorem over an abstract structure \texttt{SpectralProfile R} is mathematically meaningful only if the axioms are non-vacuous and non-degenerate. Pillar~4 establishes both formal non-vacuity and sharpness of the shifted-tripling inequality~\eqref{ax:triple}.
+
+\begin{theorem}[Formal Non-Vacuity over $\ZZ$ and Zero-Slack Rational Witness; Thms.~18--19]
+\label{thm:nonvacuity}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Thm.~18, \texttt{thm18\_nonvacuity\_int\_product\_profile}):} $\ZZ$ instantiates \texttt{OrderedCommRing}, and the bilinear product profile $P_{\mathrm{prod}}(a, b) = ab$ satisfies all five axioms~\eqref{ax:nonneg}--\eqref{ax:triple} universally for all $a, b, h \ge 1$.
+  \item \emph{(Thm.~19, \texttt{thm19\_nonvacuity\_qrat\_tight\_zero\_slack}):} The quotient field $\mathrm{QField} := \mathrm{Quot}(\mathrm{QRat.eqv})$ instantiates \texttt{OrderedCommRing}, and the affine-bilinear family
+  \[
+    P_{1/3}(a, b) \;=\; a + b - 1 + \frac{1}{3}(a - 1)(b - 1)
+  \]
+  satisfies all five axioms~\eqref{ax:nonneg}--\eqref{ax:triple} universally. Moreover, at $a = 2$ it achieves \emph{exact zero slack} in the shifted tripling axiom~\eqref{ax:triple} for every $h \ge 1$:
+  \[
+    P_{1/3}(2, 3h + 1) \;=\; 4h + 2 \;=\; 3 \cdot \frac{4h + 2}{3} \;=\; 3\, P_{1/3}(2, h).
+  \]
+\end{enumerate}
+\end{theorem}
+
+In addition, the pure-integer companion verifier checks two strictly concave rational profile families $P_{\mathrm{sc},c}(a,b) = a + b - 1 + (a-1)(b-1) - c \cdot \frac{(a-1)(b-1)}{a+b}$ for $c \in \{1/2, 2/3\}$ across $(a,b) \in [1,12] \times [1,47]$ ($495$ strictly concave interior points each), confirming that strict concavity coexists cleanly with all five axioms and $D(a) \ge D_{\mathrm{lb}}(a) \ge a^{4/3}$.
+
+\begin{theorem}[Zero-Axiom Exact Minimal Refutation Thresholds $a^*(t)$ and Exponent Chain; Thm.~20]
+\label{thm:thresholds}
+For each rational exponent $t = p/q > 3/4$, let $a^*(t)$ denote the smallest integer $a \ge 1$ such that $a^{4p} > (2a - 1)^{3q}$. Then with \emph{zero Lean axioms} (pure definitional kernel reduction), the values in Table~\ref{tab:thresholds} satisfy both $a^*(t)^{4p} > (2a^*(t) - 1)^{3q}$ and $(a^*(t) - 1)^{4p} \le (2(a^*(t) - 1) - 1)^{3q}$ for the five benchmark exponents $t \in \{1, 9/10, 5/6, 9/11, 4/5\}$, alongside the exact rational comparison chain
+\[
+  2 \;<\; \frac{9}{4} \;<\; \frac{2\,371\,177}{1\,000\,000} \;<\; \frac{5}{2} \;<\; \log_2 7 \;<\; 3 \qquad \bigl(\text{via } 2^5 < 7^2 \text{ and } 7 < 2^3\bigr).
+\]
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Exact minimal refutation thresholds $a^*(t)$ for $a^{4p} > (2a-1)^{3q}$ versus the universal constructive witness $a_{\mathrm{univ}} = 2^{3q}$ (Theorems~8 and~20, plus exact-integer extension to $\omega = 7/3$).}
+\label{tab:thresholds}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Benchmark ($\omega=3t$) & $t=p/q$ & $\omega - 9/4$ & Exact $a^*(t)$ & Witness $2^{3q}$ & Certification \\
+\midrule
+$\omega = 3$ (naive)       & $1/1$   & $3/4 = 0.7500$    & $7$               & $8$               & Lean Thm.~20 ($\emptyset$) + Py \\
+$\omega = 27/10$           & $9/10$  & $9/20 = 0.4500$   & $30$              & $1{,}073{,}741{,}824$ & Lean Thm.~20 ($\emptyset$) + Py \\
+$\omega = 5/2$             & $5/6$   & $1/4 = 0.2500$    & $508$             & $262{,}144$       & Lean Thm.~20 ($\emptyset$) + Py \\
+$\omega = 27/11$           & $9/11$  & $9/44 \approx 0.2045$ & $2{,}043$     & $8{,}589{,}934{,}592$ & Lean Thm.~20 ($\emptyset$) + Py \\
+$\omega = 12/5$            & $4/5$   & $3/20 = 0.1500$   & $32{,}761$        & $32{,}768$        & Lean Thm.~20 ($\emptyset$) + Py \\
+$\omega = 7/3$             & $7/9$   & $1/12 \approx 0.0833$ & $134{,}217{,}715$ & $134{,}217{,}728$ & Pure-int Python (exact) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig1_strassen_v2_certificates.png}
+\caption{Quantitative summary of all four pillars from \texttt{verification\_report.json}: (a)~exact Pochhammer lower envelope $D_{\mathrm{lb}}(a)$ sandwiched between $a^{4/3}$ and $(2a-1)^{4/3}$; (b)~log-log scaling of exact minimal refutation thresholds $a^*(t)$ versus supercritical excess $\omega - 9/4$; (c)~sharp $4\times$ tightening of the Prop.~3.1 maximum surviving weight from $(M-1)^2$ to $\lfloor(M-1)/2\rfloor^2$; and (d)~Lemma~4.2 diagonal survival fraction $3a/(4a-1) \to 3/4$ paired with the exact Lemma~4.1 cross-block support count $a-1$.}
+\label{fig:summary}
+\end{figure}
+
+\section{Formal Verification, Axiom Audit, and Reproducibility}
+\label{sec:verification}
+
+\subsection{Complete 20-Theorem Lean~4.36.0 Inventory and Axiom Split}
+
+All twenty theorems reside in a single zero-import file \texttt{lean/StrassenSpectralV2.lean} ($2{,}094$ lines) and compile under \texttt{lean -DwarningAsError=true}. Executing \texttt{lean/AuditAxioms.lean} outputs the exact kernel axiom footprint of every theorem (Table~\ref{tab:inventory}):
+\begin{itemize}
+  \item \textbf{Zero axioms (\texttt{[]}):} 1 theorem (\texttt{thm20}).
+  \item \textbf{Constructive (\texttt{[propext, Quot.sound]}):} 12 theorems (\texttt{thm01}--\texttt{thm07}, \texttt{thm09}, \texttt{thm13}, \texttt{thm14}, \texttt{thm18}, \texttt{thm19}).
+  \item \textbf{Standard Lean kernel (\texttt{[propext, Classical.choice, Quot.sound]}):} 7 theorems (\texttt{thm08}, \texttt{thm10}--\texttt{thm12}, \texttt{thm15}--\texttt{thm17}).
+  \item \textbf{Forbidden axioms (\texttt{sorryAx}, \texttt{Lean.ofReduceBool}, \texttt{Lean.trustCompiler}):} \textbf{0 / 20}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Complete 20-theorem inventory in \texttt{lean/StrassenSpectralV2.lean} (Lean~4.36.0, zero Mathlib, \texttt{-DwarningAsError=true}). Axiom codes: $\emptyset$ = zero axioms; $\mathsf{PQ}$ = \texttt{[propext, Quot.sound]}; $\mathsf{PCQ}$ = \texttt{[propext, Classical.choice, Quot.sound]}.}
+\label{tab:inventory}
+\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}cllc@{}}
+\toprule
+\# & Exact Lean Theorem Identifier & Universal Quantification Domain & Ax. \\
+\midrule
+1  & \texttt{thm01\_increments\_antitone} & Any \texttt{OrderedCommRing} $R$, $P$, $a \ge 1$, $1 \le j \le k$ & $\mathsf{PQ}$ \\
+2  & \texttt{thm02\_secant\_upper\_bound} & Any \texttt{OrderedCommRing} $R$, $P$, $a \ge 1$, $1 \le b_0 \le b$ & $\mathsf{PQ}$ \\
+3  & \texttt{thm03\_tripling\_slope\_bound} & Any \texttt{OrderedCommRing} $R$, $P$, $a, h \ge 1$ & $\mathsf{PQ}$ \\
+4  & \texttt{thm04\_diagonal\_step\_recurrence} & Any \texttt{OrderedCommRing} $R$, $P$, $a \ge 2$ & $\mathsf{PQ}$ \\
+5  & \texttt{thm05\_exact\_lower\_envelope} & Any \texttt{OrderedCommRing} $R$, $P$, $a \ge 1$ & $\mathsf{PQ}$ \\
+6  & \texttt{thm06\_normalized\_cube\_growth} & Any \texttt{OrderedCommRing} $R$, $P$, $a \ge 1$ & $\mathsf{PQ}$ \\
+7  & \texttt{thm07\_main\_lemma51\_ordered\_ring} & Any \texttt{OrderedCommRing} $R$, $P$, $a \ge 1$ ($a^4 \le P(a,a)^3$) & $\mathsf{PQ}$ \\
+8  & \texttt{thm08\_universal\_supercritical\_refutation} & Any \texttt{OrderedCommRing} $R$, $P$, $q \ge 1$, $4p > 3q$ & $\mathsf{PCQ}$ \\
+9  & \texttt{thm09\_filtration\_basis\_isomorphism} & Any \texttt{CommRing} $R$, $e \ge 1$, $(q,k), (s,w)$ & $\mathsf{PQ}$ \\
+10 & \texttt{thm10\_lemma41\_upper\_right\_vanishes} & Any \texttt{CommRing} $R$, $a \ge 1, b \ge 2, r < a, k$ & $\mathsf{PCQ}$ \\
+11 & \texttt{thm11\_lemma41\_quotient\_block\_exact} & Any \texttt{CommRing} $R$, $a \ge 1, b \ge 2, r < a, q, k$ & $\mathsf{PCQ}$ \\
+12 & \texttt{thm12\_lemma41\_kernel\_block\_exact} & Any \texttt{CommRing} $R$, $a \ge 1, b \ge 2, r < a, k$ & $\mathsf{PCQ}$ \\
+13 & \texttt{thm13\_lemma41\_cross\_block\_exact\_count} & Any \texttt{CommRing} $R$, $a \ge 1, b \ge 2, r < a$ (count $a-1$) & $\mathsf{PQ}$ \\
+14 & \texttt{thm14\_prop31\_fourier\_nowrap\_and\_weight} & All $M \ge 1$, $(g,h,u,v) \in \{1,\dots,M\}^4$ & $\mathsf{PQ}$ \\
+15 & \texttt{thm15\_prop31\_exact\_max\_degree\_and\_w0\_count} & All $M \ge 1$ ($\max w = \lfloor\frac{M-1}{2}\rfloor^2$, $\#w_0 = M^2$) & $\mathsf{PCQ}$ \\
+16 & \texttt{thm16\_lemma42\_three\_sector\_weights\_and\_bijection} & All $a, h \ge 1$ ($\Phi \leftrightarrow \Psi$ bijection) & $\mathsf{PCQ}$ \\
+17 & \texttt{thm17\_lemma42\_exact\_sector\_and\_drop\_counts} & All $a, h \ge 1$ ($3ah$, $a(a-1)$, $0$) & $\mathsf{PCQ}$ \\
+18 & \texttt{thm18\_nonvacuity\_int\_product\_profile} & $P_{\mathrm{prod}}(a,b) = ab$ over $\ZZ$ & $\mathsf{PQ}$ \\
+19 & \texttt{thm19\_nonvacuity\_qrat\_tight\_zero\_slack} & $P_{1/3}(a,b)$ over \texttt{QField}, zero slack at $a=2$ & $\mathsf{PQ}$ \\
+20 & \texttt{thm20\_minimal\_refutation\_thresholds\_and\_exponent\_chain} & 5 minimal $a^*(t)$ + chain & $\emptyset$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pure-Integer AST-Audited Companion and Red-Team Harness}
+
+Before executing any arithmetic check, \texttt{scripts/verify\_strassen\_v2.py} parses its own Python AST and verifies $0$ floating-point or complex literals, $0$ true-division operators (\texttt{/}), and $0$ imports or references to \texttt{float}, \texttt{complex}, \texttt{math}, \texttt{numpy}, \texttt{scipy}, \texttt{decimal}, or \texttt{fractions} across all $4{,}534$ AST nodes. Table~\ref{tab:atlas} summarizes the exact cross-checks emitted into the bit-for-bit deterministic certificate \texttt{verification\_report.json}. The six-suite test harness \texttt{tests/test\_redteam.py} passes 6/6 checks: (1)~AST self-audit plus rejection of 5 synthetic float/division/import forgeries; (2)~source-level ban on \texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, \texttt{partial}, \texttt{axiom}, \texttt{unsafe}, and \texttt{import} in \texttt{StrassenSpectralV2.lean}; (3)~live Lean~4.36.0 compilation and 20/20 kernel axiom audit in an isolated temporary directory; (4)~bit-for-bit byte reproducibility of \texttt{verification\_report.json}; (5)~five adversarial mathematical forgery rejections (subcritical $t = 3/4$, perturbed $B_e^{-1}$, sharp Prop.~3.1 witness, perturbed threshold $a^*(t)-1$, and boundary concavity); and (6)~full consistency cross-check against \texttt{verification\_report.json}.
+
+\begin{table}[t]
+\centering
+\caption{Selected exact finite-grid cross-checks from \texttt{verification\_report.json} ($4{,}534$ AST nodes, $0$ float/division violations, bit-for-bit reproducible).}
+\label{tab:atlas}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lp{4.7cm}p{8.3cm}@{}}
+\toprule
+Pillar & Exhaustive Exact-Integer Check & Verified Counts / Sample Values \\
+\midrule
+Pillar 1 & Pochhammer $D_{\mathrm{lb}}(a)$, $1 \le a \le 40$ & $D_{\mathrm{lb}}(10) \approx 34.5947$, $D_{\mathrm{lb}}(40) \approx 227.2414$ ($D_{\mathrm{lb}}^3/a^4 \approx 4.5838$) \\
+Pillar 1 & 4 profile families on $[1,12]\times[1,47]$ & $P_{\mathrm{prod}}$, $P_{1/3}$ ($24$ zero-slack triples), 2 strictly concave ($495$ pts each) \\
+Pillar 2 & Unimodular $B_e^{-1} B_e = I$ ($1 \le e \le 25$) & $25/25$ exact identities over $\ZZ$ \\
+Pillar 2 & Slices $(a,b)\in[1,12]\times[2,12]$ & $132$ pairs, $858$ slices; e.g.\ $(12,12)$: $0$ UR, $156$ $+$, $132$ $-$, $11$ cross \\
+Pillar 3 & Prop.~3.1 scan $1 \le M \le 12$ & $60{,}710$ quadruples; $M=12$: $724$ surv., $144$ $w_0$, $\max w = 25$ vs $121$ \\
+Pillar 3 & Lem.~4.2 grid $(a,h)\in[1,15]^2$ & $225$ pairs, $60{,}000$ monomials; $(15,15)$: $675$ $w_0$, $210$ $w_1$, $0$ neg. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Epistemic Scope Boundaries}
+\label{sec:epistemic}
+
+Strict separation between machine-checked facts and external context is essential in formal mathematical reporting:
+\begin{enumerate}
+  \item \textbf{Formally proved in Lean~4.36.0 (unconditional within the Lean kernel):} All twenty theorems in Table~\ref{tab:inventory}, holding universally over any nontrivial ordered commutative ring $R$ (Pillar~1), any commutative ring $R$ and all $a \ge 1, b \ge 2, r < a$ (Pillar~2), all $M \ge 1$ and $a, h \ge 1$ (Pillar~3), and the formal non-vacuity and minimal-threshold statements (Pillar~4).
+  \item \textbf{Verified computationally on finite ranges (pure-integer, zero-float):} The finite-grid matrix atlas ($858$ slices), strict-concavity rational profile grids ($495$ points each), exhaustive Prop.~3.1 ($60{,}710$ quadruples) and Lemma~4.2 ($60{,}000$ monomials) checks, and the sixth minimal threshold $a^*(7/9) = 134{,}217{,}715$.
+  \item \textbf{Explicitly NOT proved and NOT claimed:} We do \emph{not} formalize Strassen's asymptotic spectrum $\Delta(\mathrm{Ten})$, tensor asymptotic subrank/rank, or the bridge asserting that any spectral point $\Phi \in \Delta(\mathrm{Ten})$ evaluated on $C(a,b)$ satisfies~\eqref{ax:nonneg}--\eqref{ax:triple} alongside an interpolation upper bound $P(a,a)^t \le 2a-1$ for $t = \omega/3$. Consequently, this paper makes \textbf{zero claim} to prove $\omega \le 9/4$, to improve upon the current best known upper bound on $\omega$~\cite{AlmanEtAl2025}, or to validate any external unrefereed preprint. Rather, it certifies the exact deductive core connecting axioms~\eqref{ax:nonneg}--\eqref{ax:triple} to $a^4 \le P(a,a)^3$ and universal supercritical refutation, together with the universal filtration and degeneration algebra.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have established a zero-Mathlib, twenty-theorem Lean~4.36.0 certification covering universal ordered-ring spectral profile growth ($a^4 \le P(a,a)^3$ and constructive refutation of every $t = p/q > 3/4$ over any nontrivial ordered commutative ring $R$, including $\RR$), universal parametric determinant filtrations over any commutative ring $R$, exact universal bijections for cyclic Fourier and three-sector degenerations (including a sharp $4\times$ tightening of the cyclic max-weight bound to $\lfloor(M-1)/2\rfloor^2$), formal non-vacuity witnesses over $\ZZ$ and $\QQ$, and zero-axiom minimal refutation thresholds. All code, Lean proofs, deterministic certificates, and GitHub Actions CI are publicly archived under the MIT license at \url{https://github.com/lluiseriksson/strassen-spectral-profile-certificates-v2} (\texttt{v1.0.0}).
+
+\begin{thebibliography}{9}
+
+\bibitem{Strassen1988}
+V.~Strassen,
+\emph{The asymptotic spectrum of tensors},
+Journal f\"ur die reine und angewandte Mathematik (Crelle's Journal) \textbf{384} (1988), 102--152.
+
+\bibitem{Blaser2013}
+M.~Bl\"aser,
+\emph{Fast Matrix Multiplication},
+Theory of Computing Graduate Surveys \textbf{5} (2013), 1--60.
+
+\bibitem{WigdersonZuiddam2023}
+A.~Wigderson and J.~Zuiddam,
+\emph{Asymptotic spectra: theory, applications and extensions},
+Draft monograph / survey (2023).
+
+\bibitem{AlmanEtAl2025}
+J.~Alman, R.~Duan, V.~Vassilevska Williams, Y.~Xu, Z.~Xu, and R.~Zhou,
+\emph{More Asymmetry Yields Faster Matrix Multiplication},
+Proceedings of the 2025 Annual ACM-SIAM Symposium on Discrete Algorithms (SODA 2025), 2005--2039.
+
+\bibitem{MouraUllrich2021}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean~4 Theorem Prover and Programming Language},
+Proceedings of CADE-28, Lecture Notes in Computer Science \textbf{12699} (2021), 625--635.
+
+\end{thebibliography}
+
+\end{document}

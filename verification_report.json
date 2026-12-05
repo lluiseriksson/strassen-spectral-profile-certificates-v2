@@ -1,0 +1,373 @@
+{
+  "paper_id": "ARR-2026-5JHSRFTNKG8Z49RC",
+  "version": "v2",
+  "ast_audit": {
+    "file": "verify_strassen_v2.py",
+    "ast_nodes": 4534,
+    "violations": [],
+    "passed": true
+  },
+  "pillar1_ordered_ring_profiles_and_thresholds": {
+    "envelope_a_checked": 40,
+    "envelope_samples": [
+      {
+        "a": 1,
+        "D_lb_dec8": "1.00000000",
+        "D_lb_cube_over_a4_dec8": "1.00000000"
+      },
+      {
+        "a": 2,
+        "D_lb_dec8": "3.33333333",
+        "D_lb_cube_over_a4_dec8": "2.31481481"
+      },
+      {
+        "a": 3,
+        "D_lb_dec8": "6.22222222",
+        "D_lb_cube_over_a4_dec8": "2.97407238"
+      },
+      {
+        "a": 4,
+        "D_lb_dec8": "9.50617283",
+        "D_lb_cube_over_a4_dec8": "3.35565383"
+      },
+      {
+        "a": 5,
+        "D_lb_dec8": "13.10699588",
+        "D_lb_cube_over_a4_dec8": "3.60271138"
+      },
+      {
+        "a": 6,
+        "D_lb_dec8": "16.97668038",
+        "D_lb_cube_over_a4_dec8": "3.77531606"
+      },
+      {
+        "a": 7,
+        "D_lb_dec8": "21.08215211",
+        "D_lb_cube_over_a4_dec8": "3.90258766"
+      },
+      {
+        "a": 10,
+        "D_lb_dec8": "34.59468376",
+        "D_lb_cube_over_a4_dec8": "4.14026457"
+      },
+      {
+        "a": 15,
+        "D_lb_dec8": "60.30915348",
+        "D_lb_cube_over_a4_dec8": "4.33295981"
+      },
+      {
+        "a": 20,
+        "D_lb_dec8": "89.17394160",
+        "D_lb_cube_over_a4_dec8": "4.43194036"
+      },
+      {
+        "a": 30,
+        "D_lb_dec8": "154.26977918",
+        "D_lb_cube_over_a4_dec8": "4.53270604"
+      },
+      {
+        "a": 40,
+        "D_lb_dec8": "227.24139530",
+        "D_lb_cube_over_a4_dec8": "4.58376534"
+      }
+    ],
+    "nonvacuous_profiles_checked": [
+      {
+        "name": "P_prod_ab",
+        "grid_a_max": 12,
+        "grid_b_max": 47,
+        "strict_concave_points": 0,
+        "zero_slack_tripling_points": 12,
+        "D_a_max_str": "144"
+      },
+      {
+        "name": "P_tight_alpha_1_3",
+        "grid_a_max": 12,
+        "grid_b_max": 47,
+        "strict_concave_points": 0,
+        "zero_slack_tripling_points": 24,
+        "D_a_max_str": "190/3"
+      },
+      {
+        "name": "P_strict_concave_1_2",
+        "grid_a_max": 12,
+        "grid_b_max": 47,
+        "strict_concave_points": 495,
+        "zero_slack_tripling_points": 12,
+        "D_a_max_str": "8137/96"
+      },
+      {
+        "name": "P_strict_concave_2_3",
+        "grid_a_max": 12,
+        "grid_b_max": 47,
+        "strict_concave_points": 495,
+        "zero_slack_tripling_points": 12,
+        "D_a_max_str": "15913/150"
+      }
+    ],
+    "minimal_refutation_thresholds": [
+      {
+        "label": "omega=3",
+        "p": 1,
+        "q": 1,
+        "a_star": 7,
+        "univ_witness_2_pow_3q": 8,
+        "exhaustive_minimality_checked": true
+      },
+      {
+        "label": "omega=27/10",
+        "p": 9,
+        "q": 10,
+        "a_star": 30,
+        "univ_witness_2_pow_3q": 1073741824,
+        "exhaustive_minimality_checked": true
+      },
+      {
+        "label": "omega=5/2",
+        "p": 5,
+        "q": 6,
+        "a_star": 508,
+        "univ_witness_2_pow_3q": 262144,
+        "exhaustive_minimality_checked": true
+      },
+      {
+        "label": "omega=27/11",
+        "p": 9,
+        "q": 11,
+        "a_star": 2043,
+        "univ_witness_2_pow_3q": 8589934592,
+        "exhaustive_minimality_checked": true
+      },
+      {
+        "label": "omega=12/5",
+        "p": 4,
+        "q": 5,
+        "a_star": 32761,
+        "univ_witness_2_pow_3q": 32768,
+        "exhaustive_minimality_checked": true
+      },
+      {
+        "label": "omega=7/3",
+        "p": 7,
+        "q": 9,
+        "a_star": 134217715,
+        "univ_witness_2_pow_3q": 134217728,
+        "exhaustive_minimality_checked": false
+      }
+    ]
+  },
+  "pillar2_lemma41_unimodular_conjugation": {
+    "unimodular_inverses_checked_e_max": 25,
+    "ab_pairs_checked": 132,
+    "total_slices_checked": 858,
+    "sample_atlas": [
+      {
+        "a": 2,
+        "b": 2,
+        "dim_in": 4,
+        "dim_out": 6,
+        "upper_right_nnz": 0,
+        "plus_nnz": 6,
+        "minus_nnz": 2,
+        "cross_nnz": 1
+      },
+      {
+        "a": 3,
+        "b": 4,
+        "dim_in": 8,
+        "dim_out": 12,
+        "upper_right_nnz": 0,
+        "plus_nnz": 15,
+        "minus_nnz": 9,
+        "cross_nnz": 2
+      },
+      {
+        "a": 4,
+        "b": 5,
+        "dim_in": 10,
+        "dim_out": 16,
+        "upper_right_nnz": 0,
+        "plus_nnz": 24,
+        "minus_nnz": 16,
+        "cross_nnz": 3
+      },
+      {
+        "a": 6,
+        "b": 6,
+        "dim_in": 12,
+        "dim_out": 22,
+        "upper_right_nnz": 0,
+        "plus_nnz": 42,
+        "minus_nnz": 30,
+        "cross_nnz": 5
+      },
+      {
+        "a": 10,
+        "b": 10,
+        "dim_in": 20,
+        "dim_out": 38,
+        "upper_right_nnz": 0,
+        "plus_nnz": 110,
+        "minus_nnz": 90,
+        "cross_nnz": 9
+      },
+      {
+        "a": 12,
+        "b": 12,
+        "dim_in": 24,
+        "dim_out": 46,
+        "upper_right_nnz": 0,
+        "plus_nnz": 156,
+        "minus_nnz": 132,
+        "cross_nnz": 11
+      }
+    ]
+  },
+  "pillar3_prop31_and_lemma42_bijections": {
+    "prop31_M_checked": 12,
+    "prop31_total_quadruples": 60710,
+    "prop31_rows": [
+      {
+        "M": 1,
+        "L": 5,
+        "survivors": 1,
+        "weight_zero": 1,
+        "exact_max_weight": 0,
+        "paper_bound_sq": 0
+      },
+      {
+        "M": 2,
+        "L": 10,
+        "survivors": 4,
+        "weight_zero": 4,
+        "exact_max_weight": 0,
+        "paper_bound_sq": 1
+      },
+      {
+        "M": 3,
+        "L": 15,
+        "survivors": 13,
+        "weight_zero": 9,
+        "exact_max_weight": 1,
+        "paper_bound_sq": 4
+      },
+      {
+        "M": 4,
+        "L": 20,
+        "survivors": 28,
+        "weight_zero": 16,
+        "exact_max_weight": 1,
+        "paper_bound_sq": 9
+      },
+      {
+        "M": 5,
+        "L": 25,
+        "survivors": 55,
+        "weight_zero": 25,
+        "exact_max_weight": 4,
+        "paper_bound_sq": 16
+      },
+      {
+        "M": 6,
+        "L": 30,
+        "survivors": 92,
+        "weight_zero": 36,
+        "exact_max_weight": 4,
+        "paper_bound_sq": 25
+      },
+      {
+        "M": 7,
+        "L": 35,
+        "survivors": 147,
+        "weight_zero": 49,
+        "exact_max_weight": 9,
+        "paper_bound_sq": 36
+      },
+      {
+        "M": 8,
+        "L": 40,
+        "survivors": 216,
+        "weight_zero": 64,
+        "exact_max_weight": 9,
+        "paper_bound_sq": 49
+      },
+      {
+        "M": 9,
+        "L": 45,
+        "survivors": 309,
+        "weight_zero": 81,
+        "exact_max_weight": 16,
+        "paper_bound_sq": 64
+      },
+      {
+        "M": 10,
+        "L": 50,
+        "survivors": 420,
+        "weight_zero": 100,
+        "exact_max_weight": 16,
+        "paper_bound_sq": 81
+      },
+      {
+        "M": 11,
+        "L": 55,
+        "survivors": 561,
+        "weight_zero": 121,
+        "exact_max_weight": 25,
+        "paper_bound_sq": 100
+      },
+      {
+        "M": 12,
+        "L": 60,
+        "survivors": 724,
+        "weight_zero": 144,
+        "exact_max_weight": 25,
+        "paper_bound_sq": 121
+      }
+    ],
+    "lemma42_pairs_checked": 225,
+    "lemma42_total_monomials": 60000,
+    "lemma42_samples": [
+      {
+        "a": 2,
+        "h": 1,
+        "B": 4,
+        "total": 8,
+        "w0_survivors": 6,
+        "w1_drops": 2
+      },
+      {
+        "a": 3,
+        "h": 2,
+        "B": 8,
+        "total": 24,
+        "w0_survivors": 18,
+        "w1_drops": 6
+      },
+      {
+        "a": 5,
+        "h": 4,
+        "B": 16,
+        "total": 80,
+        "w0_survivors": 60,
+        "w1_drops": 20
+      },
+      {
+        "a": 8,
+        "h": 8,
+        "B": 31,
+        "total": 248,
+        "w0_survivors": 192,
+        "w1_drops": 56
+      },
+      {
+        "a": 15,
+        "h": 15,
+        "B": 59,
+        "total": 885,
+        "w0_survivors": 675,
+        "w1_drops": 210
+      }
+    ]
+  },
+  "all_checks_passed": true
+}
