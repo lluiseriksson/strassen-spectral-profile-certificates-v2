@@ -3,7 +3,7 @@
   "version": "v2",
   "ast_audit": {
     "file": "verify_strassen_v2.py",
-    "ast_nodes": 4534,
+    "ast_nodes": 4798,
     "violations": [],
     "passed": true
   },
@@ -110,48 +110,60 @@
         "label": "omega=3",
         "p": 1,
         "q": 1,
+        "monotonicity_onset_a0": 2,
         "a_star": 7,
         "univ_witness_2_pow_3q": 8,
+        "global_minimality_certified": true,
         "exhaustive_minimality_checked": true
       },
       {
         "label": "omega=27/10",
         "p": 9,
         "q": 10,
+        "monotonicity_onset_a0": 6,
         "a_star": 30,
         "univ_witness_2_pow_3q": 1073741824,
+        "global_minimality_certified": true,
         "exhaustive_minimality_checked": true
       },
       {
         "label": "omega=5/2",
         "p": 5,
         "q": 6,
+        "monotonicity_onset_a0": 6,
         "a_star": 508,
         "univ_witness_2_pow_3q": 262144,
+        "global_minimality_certified": true,
         "exhaustive_minimality_checked": true
       },
       {
         "label": "omega=27/11",
         "p": 9,
         "q": 11,
+        "monotonicity_onset_a0": 8,
         "a_star": 2043,
         "univ_witness_2_pow_3q": 8589934592,
+        "global_minimality_certified": true,
         "exhaustive_minimality_checked": true
       },
       {
         "label": "omega=12/5",
         "p": 4,
         "q": 5,
+        "monotonicity_onset_a0": 9,
         "a_star": 32761,
         "univ_witness_2_pow_3q": 32768,
+        "global_minimality_certified": true,
         "exhaustive_minimality_checked": true
       },
       {
         "label": "omega=7/3",
         "p": 7,
         "q": 9,
+        "monotonicity_onset_a0": 14,
         "a_star": 134217715,
         "univ_witness_2_pow_3q": 134217728,
+        "global_minimality_certified": true,
         "exhaustive_minimality_checked": false
       }
     ]

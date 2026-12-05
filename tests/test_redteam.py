@@ -47,12 +47,13 @@ def test_1_ast_zero_float_and_forgery_rejection() -> None:
             "import math\n",
             "from fractions import Fraction\n",
             "x = float(9)\n",
+            "x = 2 ** -1\n",
         ]):
             p = Path(td) / f"bad_{idx}.py"
             p.write_text(snippet, encoding="utf-8")
             bad = ver.ast_zero_float_audit(p)
             assert not bad["passed"] and len(bad["violations"]) >= 1, f"missed forgery {idx}"
-    print("[PASS] Test 1: AST zero-float audit + 5/5 synthetic float/div/import forgeries rejected")
+    print("[PASS] Test 1: AST zero-float audit + 6/6 synthetic float/div/negpow/import forgeries rejected")
 
 
 def test_2_lean_forbidden_token_audit() -> None:
@@ -93,19 +94,21 @@ def test_3_live_lean_compile_and_20_theorem_axiom_audit() -> None:
         )
         assert len(entries) == 20, f"Expected 20 audited theorems, got {len(entries)}:\n{out}"
         allowed = {"propext", "Classical.choice", "Quot.sound"}
-        zero_axiom_count = 0
         constructive_count = 0
+        standard_count = 0
         for name, desc in entries:
             if desc == "does not depend on any axioms":
-                zero_axiom_count += 1
+                constructive_count += 1
             else:
                 ax_list = [a.strip() for a in desc.split("[", 1)[1].rstrip("]").split(",") if a.strip()]
                 assert set(ax_list) <= allowed, f"Disallowed axiom in {name}: {ax_list}"
                 if "Classical.choice" not in ax_list:
                     constructive_count += 1
-        assert zero_axiom_count == 1, f"Expected thm20 to have 0 axioms, got {zero_axiom_count}"
-        assert constructive_count >= 12, f"Expected >=12 zero-choice theorems, got {constructive_count}"
-    print(f"[PASS] Test 3: Live Lean 4.36.0 (-DwarningAsError=true) & 20/20 kernel axiom audit ({zero_axiom_count} zero-axiom, {constructive_count} propext+Quot.sound, 0 sorryAx/ofReduceBool)")
+                else:
+                    standard_count += 1
+        assert constructive_count == 12, f"Expected 12 constructive (propext+Quot.sound) theorems, got {constructive_count}"
+        assert standard_count == 8, f"Expected 8 standard-kernel theorems, got {standard_count}"
+    print(f"[PASS] Test 3: Live Lean 4.36.0 (-DwarningAsError=true) & 20/20 kernel axiom audit ({constructive_count} propext+Quot.sound, {standard_count} standard, 0 sorryAx/ofReduceBool)")
 
 
 def test_4_bit_for_bit_report_reproducibility() -> None:
@@ -135,14 +138,19 @@ def test_5_adversarial_mathematical_forgery_rejection() -> None:
         k = (M - 1) // 2
         g, h, u, v = 1 + k, 1, 1, 1 + 2 * k
         assert u - v + 2 * (g - h) == 0 and (g - h) ** 2 == k * k
-    # 4. Perturbed threshold a* - 1 fails refutation for all 5 Lean benchmarks
-    for p, q, a_s in [(1, 1, 7), (9, 10, 30), (5, 6, 508), (9, 11, 2043), (4, 5, 32761)]:
+    # 4. Perturbed threshold a* - 1 fails refutation for all 6 Lean benchmarks
+    for p, q, a_s in [(1, 1, 7), (9, 10, 30), (5, 6, 508), (9, 11, 2043), (4, 5, 32761), (7, 9, 134217715)]:
         assert a_s ** (4 * p) > (2 * a_s - 1) ** (3 * q)
         assert (a_s - 1) ** (4 * p) <= (2 * (a_s - 1) - 1) ** (3 * q)
-    # 5. Vacuous concavity bug check at a=1, b=1 is excluded (b >= 2)
-    # P_tight(1, 1) = 1, P_tight(1, 2) = 2, P_tight(1, 3) = 3 satisfies 2*2 >= 3 + 1
-    assert 2 * 2 >= 3 + 1
-    print("[PASS] Test 5: Adversarial mathematical forgery & boundary tests passed")
+    # 5. Concavity sign & boundary check: actual P_sc_1(a,b) is strictly concave for b >= 2,
+    #    whereas flipping its rational-term sign to '-' violates discrete concavity at (a=2, b=2)!
+    def p_sc1(a: int, b: int):
+        return ver.q_add(ver.q_norm(2 * (a + b - 1) + (a - 1) * (b - 1), 2), ver.q_norm((a - 1) * (b - 1), 4 * (a + b)))
+    def p_bad_convex(a: int, b: int):
+        return ver.q_sub(ver.q_norm(2 * (a + b - 1) + (a - 1) * (b - 1), 2), ver.q_norm((a - 1) * (b - 1), 4 * (a + b)))
+    assert ver.q_le(ver.q_add(p_sc1(2, 3), p_sc1(2, 1)), ver.q_mul((2, 1), p_sc1(2, 2)))
+    assert not ver.q_le(ver.q_add(p_bad_convex(2, 3), p_bad_convex(2, 1)), ver.q_mul((2, 1), p_bad_convex(2, 2)))
+    print("[PASS] Test 5: Adversarial mathematical forgery & concavity sign tests passed")
 
 
 def test_6_report_consistency_cross_check() -> None:

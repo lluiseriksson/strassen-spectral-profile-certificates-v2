@@ -35,6 +35,11 @@ def ast_zero_float_audit(source_path: Path) -> Dict[str, object]:
             violations.append(f"line {getattr(node, 'lineno', '?')}: float/complex literal")
         elif isinstance(node, ast.Div):
             violations.append(f"line {getattr(node, 'lineno', '?')}: true-division operator '/'")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            if isinstance(node.right, ast.UnaryOp) and isinstance(node.right.op, ast.USub):
+                violations.append(f"line {getattr(node, 'lineno', '?')}: negative exponent in '**'")
+            elif isinstance(node.right, ast.Constant) and isinstance(node.right.value, int) and node.right.value < 0:
+                violations.append(f"line {getattr(node, 'lineno', '?')}: negative exponent in '**'")
         elif isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES:
             violations.append(f"line {getattr(node, 'lineno', '?')}: forbidden name '{node.id}'")
         elif isinstance(node, ast.Attribute) and node.attr in FORBIDDEN_NAMES:
@@ -214,25 +219,33 @@ def verify_pillar1_envelopes_and_profiles() -> Dict[str, object]:
         })
 
     # Exact minimal refutation thresholds a*(t) — universal integer inequality a^(4p) > (2a-1)^(3q)
+    # Together with algebraic crossing-monotonicity onset a0 certifying global minimality for ALL k >= 1.
     benchmarks = [
-        ("omega=3", 1, 1, 7),
-        ("omega=27/10", 9, 10, 30),
-        ("omega=5/2", 5, 6, 508),
-        ("omega=27/11", 9, 11, 2043),
-        ("omega=12/5", 4, 5, 32761),
-        ("omega=7/3", 7, 9, 134217715),
+        ("omega=3", 1, 1, 2, 7),
+        ("omega=27/10", 9, 10, 6, 30),
+        ("omega=5/2", 5, 6, 6, 508),
+        ("omega=27/11", 9, 11, 8, 2043),
+        ("omega=12/5", 4, 5, 9, 32761),
+        ("omega=7/3", 7, 9, 14, 134217715),
     ]
     threshold_rows = []
-    for label, p, q, expected_a_star in benchmarks:
+    for label, p, q, a0, expected_a_star in benchmarks:
         assert 4 * p > 3 * q
-        # Verify exact minimality at expected_a_star
+        m, d = 3 * q, 4 * p - 3 * q
+        # Verify crossing-monotonicity onset conditions at a0 (guaranteeing step monotonicity for all a >= a0)
+        N0 = 2 * a0 * a0 + a0 - 1
+        assert m < N0 and m * (a0 + d) <= d * N0 and m <= 2 * d * a0
+        for k in range(1, a0):
+            assert k ** (4 * p) <= (2 * k - 1) ** (3 * q), f"Base range failed at k={k}"
+        # Verify exact flip at expected_a_star
         a = expected_a_star
+        assert a0 <= a
         assert a ** (4 * p) > (2 * a - 1) ** (3 * q), f"Threshold failed at a={a}"
         assert (a - 1) ** (4 * p) <= (2 * (a - 1) - 1) ** (3 * q), f"Not minimal at a={a}"
         # Also verify universal constructive upper witness a_univ = 2^(3q) satisfies a_univ^(4p) > (2*a_univ-1)^(3q)
         a_univ = 1 << (3 * q)
         assert a_univ ** (4 * p) > (2 * a_univ - 1) ** (3 * q)
-        # For small thresholds, also confirm by exhaustive scan 1..a*-1
+        # For small thresholds, also confirm redundantly by exhaustive scan 1..a*-1
         if a <= 40000:
             for k in range(1, a):
                 assert k ** (4 * p) <= (2 * k - 1) ** (3 * q)
@@ -240,8 +253,10 @@ def verify_pillar1_envelopes_and_profiles() -> Dict[str, object]:
             "label": label,
             "p": p,
             "q": q,
+            "monotonicity_onset_a0": a0,
             "a_star": a,
             "univ_witness_2_pow_3q": a_univ,
+            "global_minimality_certified": True,
             "exhaustive_minimality_checked": a <= 40000,
         })
 

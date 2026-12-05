@@ -15,11 +15,12 @@ Twenty genuine, universally quantified theorems in exact 1-to-1 correspondence w
     Tightening (with attainability witness) & List-Level M^2 Weight-0 Count; Universal Lemma 4.2
     Three-Sector Disjoint Bijection & Exact 3ah / a(a-1) List-Level Counts.
   - Pillar 4 (Theorems 18–20): Formal Non-Vacuity Witnesses (Int product profile & QField
-    zero-slack tight profile P_{1/3}) and Kernel-Certified Exact Minimal Refutation Thresholds
-    a*(t) for t in {1, 9/10, 5/6, 9/11, 4/5}.
+    zero-slack tight profile P_{1/3}) and Universal Global Minimality of Refutation Thresholds
+    a*(t) for all six benchmarks t in {1, 9/10, 5/6, 9/11, 4/5, 7/9} (including a*(7/9)=134,217,715).
 
 Policy: zero Mathlib imports, zero `sorry`, zero `native_decide`, zero `partial`, zero custom axioms,
-zero `Classical.choice`, compiled with `lean -DwarningAsError=true`.
+compiled with `lean -DwarningAsError=true`. Exact kernel axiom footprint audited 20/20 by
+`AuditAxioms.lean` (only standard Lean kernel axioms: `propext`, `Quot.sound`, `Classical.choice`).
 -/
 
 namespace StrassenSpectralV2
@@ -384,24 +385,41 @@ theorem thm02_secant_upper_bound {R : Type} [OrderedCommRing R]
       rw [htele, hrhs] at hsum
       exact hsum
 
-/-- Theorem 3 (Lem. 5.1, universal over any `OrderedCommRing R`):
-    Shifted tripling plus discrete concavity yields the cleared diagonal slope floor:
-    for all `a ≥ 1`, `2 · P(a, a) ≤ (3a - 1) · Δ_{a, a}`. -/
+/-- Theorem 3 (Lem. 5.1, universal over any `OrderedCommRing R` and ALL `a, h ≥ 1`):
+    Shifted tripling plus discrete concavity yields the cleared general slope floor
+    `2 · P(a, h) ≤ (2h + a - 1) · Δ_{a, h}` and its division-free multiplicative form
+    `(2h + a + 1) · P(a, h) ≤ (2h + a - 1) · P(a, h + 1)`. -/
 theorem thm03_tripling_slope_bound {R : Type} [OrderedCommRing R]
-    (sp : SpectralProfile R) (a : Nat) (ha : 1 ≤ a) :
-    le (mul (natCast 2) (sp.P a a)) (mul (natCast (3 * a - 1)) (delta sp a a)) := by
-  have htrip := sp.triple a a ha ha
-  have hsec := thm02_secant_upper_bound sp a a ha ha (3 * a - 1)
-  have hidx : a + (3 * a - 1) = 3 * a + a - 1 := by omega
+    (sp : SpectralProfile R) (a h : Nat) (ha : 1 ≤ a) (hh : 1 ≤ h) :
+    le (mul (natCast 2) (sp.P a h)) (mul (natCast (2 * h + a - 1)) (delta sp a h)) ∧
+    le (mul (natCast (2 * h + a + 1)) (sp.P a h)) (mul (natCast (2 * h + a - 1)) (sp.P a (h + 1))) := by
+  have htrip := sp.triple a h ha hh
+  have hsec := thm02_secant_upper_bound sp a h ha hh (2 * h + a - 1)
+  have hidx : h + (2 * h + a - 1) = 3 * h + a - 1 := by omega
   rw [hidx] at hsec
-  have h2 : le (mul (natCast 2) (sp.P a a)) (sub (sp.P a (3 * a + a - 1)) (sp.P a a)) := by
-    have hsub := sub_le_sub_right htrip (sp.P a a)
-    have h3 : sub (mul (natCast 3) (sp.P a a)) (sp.P a a) = mul (natCast 2) (sp.P a a) := by
+  have h2 : le (mul (natCast 2) (sp.P a h)) (sub (sp.P a (3 * h + a - 1)) (sp.P a h)) := by
+    have hsub := sub_le_sub_right htrip (sp.P a h)
+    have h3 : sub (mul (natCast 3) (sp.P a h)) (sp.P a h) = mul (natCast 2) (sp.P a h) := by
       have h21 : (natCast 3 : R) = add (natCast 2) one := rfl
       rw [h21, right_distrib, one_mul, add_sub_cancel]
     rw [h3] at hsub
     exact hsub
-  exact le_trans h2 hsec
+  have hdiff : le (mul (natCast 2) (sp.P a h)) (mul (natCast (2 * h + a - 1)) (delta sp a h)) :=
+    le_trans h2 hsec
+  refine ⟨hdiff, ?_⟩
+  have hadd := add_le_add_left (mul (natCast (2 * h + a - 1)) (sp.P a h)) hdiff
+  have hL : add (mul (natCast (2 * h + a - 1)) (sp.P a h)) (mul (natCast 2) (sp.P a h)) =
+            mul (natCast (2 * h + a + 1)) (sp.P a h) := by
+    rw [← right_distrib, ← natCast_add]
+    have hn : 2 * h + a - 1 + 2 = 2 * h + a + 1 := by omega
+    rw [hn]
+  have hR : add (mul (natCast (2 * h + a - 1)) (sp.P a h)) (mul (natCast (2 * h + a - 1)) (delta sp a h)) =
+            mul (natCast (2 * h + a - 1)) (sp.P a (h + 1)) := by
+    rw [← left_distrib]
+    unfold delta
+    rw [add_comm, sub_add_cancel]
+  rw [hL, hR] at hadd
+  exact hadd
 
 /-- Theorem 4 (Lem. 5.1, Eqs. (5.1)–(5.2), universal over any `OrderedCommRing R` without division):
     For all `a ≥ 2`, `(3a - 1)(3a - 2) · P(a - 1, a - 1) ≤ (3a - 4)(3a - 3) · P(a, a)`,
@@ -410,12 +428,14 @@ theorem thm04_diagonal_step_recurrence {R : Type} [OrderedCommRing R]
     (sp : SpectralProfile R) (a : Nat) (ha : 2 ≤ a) :
     le (mul (natCast ((3 * a - 1) * (3 * a - 2))) (sp.P (a - 1) (a - 1)))
        (mul (natCast ((3 * a - 4) * (3 * a - 3))) (sp.P a a)) := by
-  have hsp1 := thm03_tripling_slope_bound sp (a - 1) (by omega)
-  have hsp2 := thm03_tripling_slope_bound sp a (by omega)
+  have hsp1 := (thm03_tripling_slope_bound sp (a - 1) (a - 1) (by omega) (by omega)).1
+  have hsp2 := (thm03_tripling_slope_bound sp a a (by omega) (by omega)).1
+  have heq2 : 2 * a + a - 1 = 3 * a - 1 := by omega
+  rw [heq2] at hsp2
   have hdec := delta_step_antitone sp a a (by omega) ha
   have hsp2' : le (mul (natCast 2) (sp.P a a)) (mul (natCast (3 * a - 1)) (delta sp a (a - 1))) :=
     le_trans hsp2 (mul_le_mul_of_nonneg_left (natCast_nonneg _) hdec)
-  have heq1 : 3 * (a - 1) - 1 = 3 * a - 4 := by omega
+  have heq1 : 2 * (a - 1) + (a - 1) - 1 = 3 * a - 4 := by omega
   rw [heq1] at hsp1
   have hm1 := mul_le_mul_of_nonneg_left (natCast_nonneg (3 * a - 1)) hsp1
   have hm2 := mul_le_mul_of_nonneg_left (natCast_nonneg (3 * a - 4)) hsp2'
@@ -2069,26 +2089,257 @@ theorem thm19_nonvacuity_qrat_tight_zero_slack :
   rw [h1, h2]
   omega
 
-/-- Theorem 20 (Kernel-Certified Exact Minimal Refutation Thresholds `a*(t)` & Exponent Chain):
-    Proves BOTH `a*^(4p) > (2a* - 1)^(3q)` AND `(a* - 1)^(4p) ≤ (2a* - 3)^(3q)` (exact minimality!)
-    for all five benchmark supercritical exponents `t = p/q ∈ {1, 9/10, 5/6, 9/11, 4/5}`
-    (`ω = 3t ∈ {3, 27/10, 5/2, 27/11, 12/5}`), alongside the exact rational comparison chain
-    `2 < 9/4 < 2.371177 < 5/2 < log_2(7) < 3`. -/
+private theorem nat_one_plus_inv_pow (N : Nat) : ∀ m : Nat, m < N → (N + 1) ^ m * (N - m) ≤ N ^ (m + 1)
+  | 0, _ => by simp
+  | m + 1, hm => by
+      have ih := nat_one_plus_inv_pow N m (by omega)
+      have hlin : (N + 1) * (N - (m + 1)) ≤ N * (N - m) := by
+        have e1 : (N + 1) * (N - (m + 1)) = N * (N - (m + 1)) + (N - (m + 1)) := by
+          rw [Nat.add_mul, Nat.one_mul]
+        have e2 : N * (N - m) = N * (N - (m + 1)) + N := by
+          have hsub : N - m = (N - (m + 1)) + 1 := by omega
+          rw [hsub, Nat.mul_add, Nat.mul_one]
+        omega
+      have hstep := Nat.mul_le_mul_left ((N + 1) ^ m) hlin
+      have eL : (N + 1) ^ m * ((N + 1) * (N - (m + 1))) = (N + 1) ^ (m + 1) * (N - (m + 1)) := by
+        rw [Nat.pow_succ, Nat.mul_assoc]
+      have eR : (N + 1) ^ m * (N * (N - m)) = N * ((N + 1) ^ m * (N - m)) := by
+        rw [← Nat.mul_assoc, Nat.mul_comm ((N + 1) ^ m) N, Nat.mul_assoc]
+      rw [eL, eR] at hstep
+      have hfin := Nat.mul_le_mul_left N ih
+      rw [Nat.mul_comm N (N ^ (m + 1)), ← Nat.pow_succ] at hfin
+      exact Nat.le_trans hstep hfin
+
+private theorem nat_bernoulli (a : Nat) : ∀ d : Nat, 1 ≤ d → a ^ d + d * a ^ (d - 1) ≤ (a + 1) ^ d
+  | 0, h => False.elim (by omega)
+  | 1, _ => by simp
+  | d + 2, _ => by
+      have ih := nat_bernoulli a (d + 1) (by omega)
+      have hmul := Nat.mul_le_mul_right (a + 1) ih
+      have hmul' : (a ^ (d + 1) + (d + 1) * a ^ d) * (a + 1) ≤ (a + 1) ^ (d + 2) := by
+        have hsub : d + 1 - 1 = d := by omega
+        rw [hsub] at hmul
+        rw [Nat.pow_succ]
+        exact hmul
+      have hsub2 : d + 2 - 1 = d + 1 := by omega
+      rw [hsub2]
+      have hexp : (a ^ (d + 1) + (d + 1) * a ^ d) * (a + 1) =
+                  a ^ (d + 2) + (d + 2) * a ^ (d + 1) + (d + 1) * a ^ d := by
+        rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.mul_one, Nat.mul_one]
+        have e1 : a ^ (d + 1) * a = a ^ (d + 2) := (Nat.pow_succ a (d + 1)).symm
+        have e2 : (d + 1) * a ^ d * a = (d + 1) * a ^ (d + 1) := by rw [Nat.mul_assoc, ← Nat.pow_succ]
+        have e3 : (d + 2) * a ^ (d + 1) = (d + 1) * a ^ (d + 1) + a ^ (d + 1) := Nat.succ_mul (d + 1) (a ^ (d + 1))
+        rw [e1, e2, e3]; omega
+      rw [hexp] at hmul'
+      omega
+
+private theorem supercritical_step_monotone (p q a : Nat) (hsuper : 3 * q < 4 * p)
+    (ha : 1 ≤ a) (hN : 3 * q < 2 * a * a + a - 1)
+    (hstep : 3 * q * (a + (4 * p - 3 * q)) ≤ (4 * p - 3 * q) * (2 * a * a + a - 1))
+    (hcross : (2 * a - 1) ^ (3 * q) < a ^ (4 * p)) :
+    (2 * (a + 1) - 1) ^ (3 * q) < (a + 1) ^ (4 * p) := by
+  let m : Nat := 3 * q
+  let d : Nat := 4 * p - 3 * q
+  let N : Nat := 2 * a * a + a - 1
+  have hd : 1 ≤ d := by omega
+  have h4p : 4 * p = d + m := by omega
+  have hN_eq : N = (a + 1) * (2 * a - 1) := by
+    have e : (a + 1) * (2 * a - 1) = a * (2 * a - 1) + (2 * a - 1) := by rw [Nat.add_mul, Nat.one_mul]
+    have e2 : a * (2 * a - 1) + a = 2 * a * a := by
+      have : 2 * a - 1 + 1 = 2 * a := by omega
+      calc a * (2 * a - 1) + a = a * (2 * a - 1 + 1) := by rw [Nat.mul_add, Nat.mul_one]
+      _ = a * (2 * a) := by rw [this]
+      _ = 2 * a * a := by ac_rfl
+    omega
+  have hN1_eq : N + 1 = a * (2 * (a + 1) - 1) := by
+    have e : 2 * (a + 1) - 1 = 2 * a + 1 := by omega
+    rw [e, Nat.mul_add, Nat.mul_one]
+    have e2 : a * (2 * a) = 2 * a * a := by ac_rfl
+    rw [e2]; omega
+  -- Step 1: a^d * N ≤ (a + 1)^d * (N - m)
+  have hbern := nat_bernoulli a d hd
+  have hbern_a : a ^ d * (a + d) ≤ a * (a + 1) ^ d := by
+    have hmul := Nat.mul_le_mul_left a hbern
+    have eL : a * (a ^ d + d * a ^ (d - 1)) = a ^ d * (a + d) := by
+      rw [Nat.mul_add, Nat.mul_add]
+      have e1 : a * a ^ d = a ^ d * a := Nat.mul_comm _ _
+      have e2 : a * (d * a ^ (d - 1)) = a ^ d * d := by
+        have hpow : a * a ^ (d - 1) = a ^ d := by
+          have : d = (d - 1) + 1 := by omega
+          conv => rhs; rw [this, Nat.pow_succ, Nat.mul_comm]
+        calc a * (d * a ^ (d - 1)) = d * (a * a ^ (d - 1)) := by ac_rfl
+        _ = d * a ^ d := by rw [hpow]
+        _ = a ^ d * d := Nat.mul_comm _ _
+      rw [e1, e2]
+    rw [eL] at hmul
+    exact hmul
+  have hstep' : m * (a + d) ≤ d * N := hstep
+  have hlin : a * N ≤ (a + d) * (N - m) := by
+    have e1 : (a + d) * (N - m) + (a + d) * m = (a + d) * N := by
+      rw [← Nat.mul_add, Nat.sub_add_cancel (by omega : m ≤ N)]
+    have e2 : (a + d) * N = a * N + d * N := Nat.add_mul a d N
+    have e3 : (a + d) * m = m * (a + d) := Nat.mul_comm _ _
+    omega
+  have h1 : a ^ d * N ≤ (a + 1) ^ d * (N - m) := by
+    have h1a : a * (a ^ d * N) ≤ a * ((a + 1) ^ d * (N - m)) := by
+      calc a * (a ^ d * N) = a ^ d * (a * N) := by ac_rfl
+      _ ≤ a ^ d * ((a + d) * (N - m)) := Nat.mul_le_mul_left _ hlin
+      _ = (a ^ d * (a + d)) * (N - m) := by ac_rfl
+      _ ≤ (a * (a + 1) ^ d) * (N - m) := Nat.mul_le_mul_right _ hbern_a
+      _ = a * ((a + 1) ^ d * (N - m)) := by ac_rfl
+    exact Nat.le_of_mul_le_mul_left h1a (by omega)
+  -- Step 2: a^d * (N + 1)^m ≤ (a + 1)^d * N^m
+  have hinv := nat_one_plus_inv_pow N m hN
+  have h2 : a ^ d * (N + 1) ^ m ≤ (a + 1) ^ d * N ^ m := by
+    have h2a : (N - m) * (a ^ d * (N + 1) ^ m) ≤ (N - m) * ((a + 1) ^ d * N ^ m) := by
+      calc (N - m) * (a ^ d * (N + 1) ^ m) = a ^ d * ((N + 1) ^ m * (N - m)) := by ac_rfl
+      _ ≤ a ^ d * N ^ (m + 1) := Nat.mul_le_mul_left _ hinv
+      _ = (a ^ d * N) * N ^ m := by rw [Nat.pow_succ]; ac_rfl
+      _ ≤ ((a + 1) ^ d * (N - m)) * N ^ m := Nat.mul_le_mul_right _ h1
+      _ = (N - m) * ((a + 1) ^ d * N ^ m) := by ac_rfl
+    exact Nat.le_of_mul_le_mul_left h2a (by omega)
+  -- Step 3: rewrite in terms of (2a+1)^m and (2a-1)^m
+  have hratio : a ^ (4 * p) * (2 * (a + 1) - 1) ^ m ≤ (a + 1) ^ (4 * p) * (2 * a - 1) ^ m := by
+    rw [h4p, Nat.pow_add, Nat.pow_add]
+    have eL : a ^ d * a ^ m * (2 * (a + 1) - 1) ^ m = a ^ d * (N + 1) ^ m := by
+      rw [Nat.mul_assoc, ← Nat.mul_pow, ← hN1_eq]
+    have eR : (a + 1) ^ d * (a + 1) ^ m * (2 * a - 1) ^ m = (a + 1) ^ d * N ^ m := by
+      rw [Nat.mul_assoc, ← Nat.mul_pow, ← hN_eq]
+    rw [eL, eR]
+    exact h2
+  have hpos_rhs : 0 < (2 * (a + 1) - 1) ^ m := Nat.pow_pos (by omega)
+  have hlt := Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hcross hpos_rhs) hratio
+  have hlt' : (2 * a - 1) ^ m * (2 * (a + 1) - 1) ^ m < (2 * a - 1) ^ m * (a + 1) ^ (4 * p) := by
+    rw [Nat.mul_comm ((2 * a - 1) ^ m) ((a + 1) ^ (4 * p))]
+    exact hlt
+  exact Nat.lt_of_mul_lt_mul_left hlt'
+
+private theorem quad_mono_up (m d a0 : Nat) (h1 : m < 2 * a0 * a0 + a0 - 1)
+    (h2 : m * (a0 + d) ≤ d * (2 * a0 * a0 + a0 - 1)) (h3 : m ≤ 2 * d * a0) :
+    ∀ k : Nat, a0 ≤ k → m < 2 * k * k + k - 1 ∧ m * (k + d) ≤ d * (2 * k * k + k - 1) := by
+  intro k hk
+  have aux : ∀ t : Nat,
+      m < 2 * (a0 + t) * (a0 + t) + (a0 + t) - 1 ∧
+      m * ((a0 + t) + d) ≤ d * (2 * (a0 + t) * (a0 + t) + (a0 + t) - 1) := by
+    intro t
+    induction t with
+    | zero => simpa using And.intro h1 h2
+    | succ t ih =>
+        have hstep_N : 2 * (a0 + (t + 1)) * (a0 + (t + 1)) + (a0 + (t + 1)) - 1 =
+                       (2 * (a0 + t) * (a0 + t) + (a0 + t) - 1) + (4 * (a0 + t) + 3) := by
+          have e1 : 2 * (a0 + (t + 1)) * (a0 + (t + 1)) =
+                    2 * (a0 + t) * (a0 + t) + 4 * (a0 + t) + 2 := by
+            let s := a0 + t
+            change 2 * (s + 1) * (s + 1) = 2 * s * s + 4 * s + 2
+            rw [Nat.mul_add (2 * (s + 1)) s 1, Nat.mul_one,
+                Nat.mul_add 2 s 1, Nat.mul_one, Nat.add_mul (2 * s) 2 s]
+            omega
+          have hposN : 1 ≤ 2 * (a0 + t) * (a0 + t) + (a0 + t) := by omega
+          omega
+        rw [hstep_N]
+        refine ⟨by omega, ?_⟩
+        rw [Nat.mul_add d]
+        have eL : m * (a0 + (t + 1) + d) = m * (a0 + t + d) + m := by
+          have : a0 + (t + 1) + d = (a0 + t + d) + 1 := by omega
+          rw [this, Nat.mul_add, Nat.mul_one]
+        rw [eL]
+        have hinc : m ≤ d * (4 * (a0 + t) + 3) := by
+          have hle1 : 2 * d * a0 ≤ d * (4 * (a0 + t) + 3) := by
+            have : 2 * d * a0 = d * (2 * a0) := by ac_rfl
+            rw [this]
+            exact Nat.mul_le_mul_left d (by omega)
+          omega
+        omega
+  have heq : k = a0 + (k - a0) := by omega
+  rw [heq]
+  exact aux (k - a0)
+
+private theorem global_minimality_cert (p q a0 a_star : Nat)
+    (hsuper : 3 * q < 4 * p) (ha0 : 1 ≤ a0) (hle_star : a0 ≤ a_star)
+    (hq1 : 3 * q < 2 * a0 * a0 + a0 - 1)
+    (hq2 : 3 * q * (a0 + (4 * p - 3 * q)) ≤ (4 * p - 3 * q) * (2 * a0 * a0 + a0 - 1))
+    (hq3 : 3 * q ≤ 2 * (4 * p - 3 * q) * a0)
+    (hbase : ∀ k : Nat, 1 ≤ k → k < a0 → k ^ (4 * p) ≤ (2 * k - 1) ^ (3 * q))
+    (hflip_lo : (a_star - 1) ^ (4 * p) ≤ (2 * (a_star - 1) - 1) ^ (3 * q))
+    (hflip_hi : (2 * a_star - 1) ^ (3 * q) < a_star ^ (4 * p)) :
+    ∀ k : Nat, 1 ≤ k → ((2 * k - 1) ^ (3 * q) < k ^ (4 * p) ↔ a_star ≤ k) := by
+  have hmono_tail : ∀ n t : Nat, a0 ≤ n → (2 * n - 1) ^ (3 * q) < n ^ (4 * p) →
+      (2 * (n + t) - 1) ^ (3 * q) < (n + t) ^ (4 * p) := by
+    intro n t hn hcr
+    induction t with
+    | zero => simpa using hcr
+    | succ t ih =>
+        have hqm := quad_mono_up (3 * q) (4 * p - 3 * q) a0 hq1 hq2 hq3 (n + t) (by omega)
+        have hst := supercritical_step_monotone p q (n + t) hsuper (by omega) hqm.1 hqm.2 ih
+        have heq : n + (t + 1) = (n + t) + 1 := by omega
+        rw [heq]
+        exact hst
+  intro k hk
+  constructor
+  · intro hlt
+    match Nat.decLe a_star k with
+    | isTrue hge => exact hge
+    | isFalse hnot =>
+        have hklt : k < a_star := by omega
+        match Nat.decLt k a0 with
+        | isTrue hsmall =>
+            have hle := hbase k hk hsmall
+            omega
+        | isFalse hbig =>
+            have hup := hmono_tail k (a_star - 1 - k) (by omega) hlt
+            have heq : k + (a_star - 1 - k) = a_star - 1 := by omega
+            rw [heq] at hup
+            omega
+  · intro hge
+    have hup := hmono_tail a_star (k - a_star) hle_star hflip_hi
+    have heq : a_star + (k - a_star) = k := by omega
+    rw [heq] at hup
+    exact hup
+
+private theorem base_check_range (p q a0 : Nat)
+    (hb : (List.range a0).all (fun k => decide (k = 0 ∨ k ^ (4 * p) ≤ (2 * k - 1) ^ (3 * q))) = true) :
+    ∀ k : Nat, 1 ≤ k → k < a0 → k ^ (4 * p) ≤ (2 * k - 1) ^ (3 * q) := by
+  intro k hk hlt
+  have hmem : k ∈ List.range a0 := List.mem_range.mpr hlt
+  have hd : decide (k = 0 ∨ k ^ (4 * p) ≤ (2 * k - 1) ^ (3 * q)) = true :=
+    List.all_eq_true.mp hb k hmem
+  rcases of_decide_eq_true hd with h0 | hle
+  · omega
+  · exact hle
+
+/-- Theorem 20 (Universal Global Minimality of All Six Benchmark Refutation Thresholds `a*(t)` & Exponent Chain):
+    Proves the FULL universal equivalence `∀ k ≥ 1, (2k - 1)^(3q) < k^(4p) ↔ a*(t) ≤ k`
+    (certifying BOTH exact global minimality across ALL `1 ≤ k < a*(t)` AND persistence for ALL `k ≥ a*(t)`)
+    for all six benchmark supercritical exponents `t = p/q ∈ {1, 9/10, 5/6, 9/11, 4/5, 7/9}`
+    (`ω = 3t ∈ {3, 27/10, 5/2, 27/11, 12/5, 7/3}`, including `a*(7/9) = 134,217,715`),
+    alongside the exact rational comparison chain `2 < 9/4 < 2.371177 < 5/2 < log_2(7) < 3`. -/
 theorem thm20_minimal_refutation_thresholds_and_exponent_chain :
-    -- t = 1 (ω = 3): a* = 7
-    ((2 * 7 - 1) ^ 3 < 7 ^ 4 ∧ 6 ^ 4 ≤ (2 * 6 - 1) ^ 3) ∧
-    -- t = 9/10 (ω = 27/10): a* = 30
-    ((2 * 30 - 1) ^ 30 < 30 ^ 36 ∧ 29 ^ 36 ≤ (2 * 29 - 1) ^ 30) ∧
-    -- t = 5/6 (ω = 5/2): a* = 508
-    ((2 * 508 - 1) ^ 18 < 508 ^ 20 ∧ 507 ^ 20 ≤ (2 * 507 - 1) ^ 18) ∧
-    -- t = 9/11 (ω = 27/11): a* = 2043
-    ((2 * 2043 - 1) ^ 33 < 2043 ^ 36 ∧ 2042 ^ 36 ≤ (2 * 2042 - 1) ^ 33) ∧
-    -- t = 4/5 (ω = 12/5): a* = 32761
-    ((2 * 32761 - 1) ^ 15 < 32761 ^ 16 ∧ 32760 ^ 16 ≤ (2 * 32760 - 1) ^ 15) ∧
+    -- t = 1 (ω = 3): exact global threshold a* = 7
+    (∀ k : Nat, 1 ≤ k → ((2 * k - 1) ^ 3 < k ^ 4 ↔ 7 ≤ k)) ∧
+    -- t = 9/10 (ω = 27/10): exact global threshold a* = 30
+    (∀ k : Nat, 1 ≤ k → ((2 * k - 1) ^ 30 < k ^ 36 ↔ 30 ≤ k)) ∧
+    -- t = 5/6 (ω = 5/2): exact global threshold a* = 508
+    (∀ k : Nat, 1 ≤ k → ((2 * k - 1) ^ 18 < k ^ 20 ↔ 508 ≤ k)) ∧
+    -- t = 9/11 (ω = 27/11): exact global threshold a* = 2043
+    (∀ k : Nat, 1 ≤ k → ((2 * k - 1) ^ 33 < k ^ 36 ↔ 2043 ≤ k)) ∧
+    -- t = 4/5 (ω = 12/5): exact global threshold a* = 32761
+    (∀ k : Nat, 1 ≤ k → ((2 * k - 1) ^ 15 < k ^ 16 ↔ 32761 ≤ k)) ∧
+    -- t = 7/9 (ω = 7/3): exact global threshold a* = 134,217,715
+    (∀ k : Nat, 1 ≤ k → ((2 * k - 1) ^ 27 < k ^ 28 ↔ 134217715 ≤ k)) ∧
     -- Exact historical comparison chain: 2 < 9/4 < 2.371177 < 5/2 < log_2(7) < 3
     (2 * 4 < 9 ∧ 9 * 1000000 < 4 * 2371177 ∧ 2371177 * 2 < 5 * 1000000 ∧ 2 ^ 5 < 7 ^ 2 ∧ 7 < 2 ^ 3) := by
-  refine ⟨⟨by decide, by decide⟩, ⟨by decide, by decide⟩, ⟨by decide, by decide⟩,
-          ⟨by decide, by decide⟩, ⟨by decide, by decide⟩,
-          ⟨by decide, by decide, by decide, by decide, by decide⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ⟨by decide, by decide, by decide, by decide, by decide⟩⟩
+  · exact global_minimality_cert 1 1 2 7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (base_check_range 1 1 2 (by decide)) (by decide) (by decide)
+  · exact global_minimality_cert 9 10 6 30 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (base_check_range 9 10 6 (by decide)) (by decide) (by decide)
+  · exact global_minimality_cert 5 6 6 508 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (base_check_range 5 6 6 (by decide)) (by decide) (by decide)
+  · exact global_minimality_cert 9 11 8 2043 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (base_check_range 9 11 8 (by decide)) (by decide) (by decide)
+  · exact global_minimality_cert 4 5 9 32761 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (base_check_range 4 5 9 (by decide)) (by decide) (by decide)
+  · exact global_minimality_cert 7 9 14 134217715 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (base_check_range 7 9 14 (by decide)) (by decide) (by decide)
 
 end StrassenSpectralV2
